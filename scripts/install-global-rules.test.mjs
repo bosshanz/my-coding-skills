@@ -19,6 +19,9 @@ function workspace(t) {
 function run(dir, ...args) {
   return spawnSync('bash', [path.join(root, 'install.sh'), '--global-rules', '--dest', dir, ...args], { encoding: 'utf8' });
 }
+function runWithEnv(env, ...args) {
+  return spawnSync('bash', [path.join(root, 'install.sh'), '--global-rules', ...args], { encoding: 'utf8', env });
+}
 
 test('dry run creates no directory; install uses template and repeat is a no-op', t => {
   const dir = path.join(workspace(t), 'new profile');
@@ -127,7 +130,60 @@ test('symlink destinations, protected roots and mixed modes cannot overwrite con
   for (const target of ['/', '/usr', link, path.join(link, 'usr')]) {
     assert.notEqual(run(target, '--dry-run').status, 0);
   }
-  for (const args of [['dev'], ['--force'], ['--target', 'all'], ['--target', 'claude']]) {
+  for (const args of [['dev'], ['--force'], ['--target', 'all'], ['--target', 'agents'], ['--target', 'opencode'], ['--target', 'antigravity-cli'], ['--target', 'gemini']]) {
     assert.notEqual(run(dir, ...args).status, 0);
   }
+});
+
+test('supports claude, antigravity, and all targets with idempotency and fail-fast validation', t => {
+  const home = workspace(t);
+  const env = { ...process.env, HOME: home };
+  delete env.CODEX_HOME;
+
+  // Individual claude target with --dest writes CLAUDE.md and preserves custom prefix.
+  const customClaudeDir = path.join(home, 'custom-claude');
+  fs.mkdirSync(customClaudeDir, { recursive: true });
+  const customClaudeFile = path.join(customClaudeDir, 'CLAUDE.md');
+  fs.writeFileSync(customClaudeFile, '# Personal Claude notes\n');
+  assert.equal(run(customClaudeDir, '--target', 'claude').status, 0);
+  assert.equal(
+    fs.readFileSync(customClaudeFile, 'utf8'),
+    `# Personal Claude notes\n\n${begin}\n${template}\n${end}\n`,
+  );
+  assert.match(run(customClaudeDir, '--target', 'claude').stdout, /unchanged/);
+
+  // Fail-fast: if one target in --target all has conflicting unmarked rules, nothing is written.
+  fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+  const conflictingClaude = path.join(home, '.claude', 'CLAUDE.md');
+  fs.writeFileSync(conflictingClaude, '# Agent 工作约定\n\n旧版未托管规则\n');
+  const blocked = runWithEnv(env, '--target', 'all');
+  assert.notEqual(blocked.status, 0);
+  assert.equal(fs.existsSync(path.join(home, '.codex', 'AGENTS.md')), false);
+  assert.equal(fs.existsSync(path.join(home, '.gemini', 'AGENTS.md')), false);
+  assert.equal(fs.readFileSync(conflictingClaude, 'utf8'), '# Agent 工作约定\n\n旧版未托管规则\n');
+
+  // Remove conflict and run --target all: installs codex, antigravity, and claude together.
+  fs.rmSync(conflictingClaude);
+  assert.equal(runWithEnv(env, '--target', 'all', '--dry-run').status, 0);
+  assert.equal(fs.existsSync(path.join(home, '.codex', 'AGENTS.md')), false);
+  assert.equal(runWithEnv(env, '--target', 'all').status, 0);
+  const expected = `${begin}\n${template}\n${end}\n`;
+  for (const targetFile of [
+    path.join(home, '.codex', 'AGENTS.md'),
+    path.join(home, '.gemini', 'AGENTS.md'),
+    path.join(home, '.claude', 'CLAUDE.md'),
+  ]) {
+    assert.equal(fs.readFileSync(targetFile, 'utf8'), expected);
+  }
+  const repeat = runWithEnv(env, '--target', 'all');
+  assert.equal(repeat.status, 0);
+  assert.equal(repeat.stdout.match(/^unchanged /gm)?.length, 3);
+
+  // Individual antigravity target also works standalone.
+  const agyHome = workspace(t);
+  const agyEnv = { ...process.env, HOME: agyHome };
+  delete agyEnv.CODEX_HOME;
+  assert.equal(runWithEnv(agyEnv, '--target', 'antigravity').status, 0);
+  assert.equal(fs.readFileSync(path.join(agyHome, '.gemini', 'AGENTS.md'), 'utf8'), expected);
+  assert.equal(fs.existsSync(path.join(agyHome, '.codex', 'AGENTS.md')), false);
 });

@@ -91,7 +91,7 @@ npx --package my-coding-skills skills references
 
 | Harness | 唯一 Skills 路径 | 推荐安装的 Skill | 全局规则落点 | 防重复要点 |
 | --- | --- | --- | --- | --- |
-| **Claude Code** | `~/.claude/skills/` | `eng`、`verify`、`design`、`reflect`、`grill-me`（全 5 个） | `~/.claude/CLAUDE.md`（按需） | 不扫 `~/.agents/skills/`；不要再叠加安装同名 Marketplace 插件。 |
+| **Claude Code** | `~/.claude/skills/` | `eng`、`verify`、`design`、`reflect`、`grill-me`（全 5 个） | `~/.claude/CLAUDE.md` | 不扫 `~/.agents/skills/`；不要再叠加安装同名 Marketplace 插件。 |
 | **Antigravity（App / IDE / CLI）** | `~/.gemini/config/skills/` | `eng`、`verify`、`design`、`reflect`（省去 `grill-me`） | `~/.gemini/AGENTS.md`（App 与 CLI 共享） | App、IDE、CLI 均读 `~/.gemini/config/skills/`；**不要**再往 `~/.gemini/antigravity-cli/skills/` 或旧 `~/.gemini/skills/` 装第二份；省去 `grill-me` 避免与原生 `/grill-me` 撞名。 |
 | **Codex** | `~/.agents/skills/` | `eng`、`verify`、`design`、`reflect`、`grill-me`（全 5 个） | `~/.codex/AGENTS.md` | Codex 同时扫 `~/.agents/skills/` 与 `~/.codex/skills/`；统一放 `~/.agents/skills/`，**不要**在 `~/.codex/skills/` 放重复副本（保留 `.system/`）。 |
 
@@ -100,18 +100,17 @@ npx --package my-coding-skills skills references
 ./install.sh all --target claude --force
 ./install.sh eng verify design reflect --target antigravity --force
 ./install.sh all --target agents --force
-./install.sh --global-rules --target codex
-./install.sh --global-rules --dest "$HOME/.gemini"
+./install.sh --global-rules --target all
 ```
 
-通用规则模板保留为独立选项，不随 Skill 安装：
+通用规则模板保留为独立选项，不随 Skill 安装，支持 `--target codex`（默认，写 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`）、`antigravity`（写 `~/.gemini/AGENTS.md`）、`claude`（写 `~/.claude/CLAUDE.md`）或 `all`（一次性校验并同步上述三处）：
 
 ```bash
-./install.sh --global-rules --target codex --dry-run
-./install.sh --global-rules --target codex
+./install.sh --global-rules --target all --dry-run
+./install.sh --global-rules --target all
 ```
 
-此选项需要 Node.js 18+，只替换模板托管区块，保留其他内容；修改前备份，内容相同则不重复写入。未托管的规则与模板完全一致时会自动接管；已托管和未托管规则完全相同时会消除重复，存在无法识别或不一致的同名规则、非空 `AGENTS.override.md` 时拒绝修改，需先人工核对。`--dest` 在此模式下指定规则目录。只采用适合自己的约定，项目命令和特定约束仍放在项目已有说明中。
+此选项需要 Node.js 18+，只替换模板托管区块，保留其他内容；修改前备份，内容相同则不重复写入；`--target all` 会先完成全部目标预校验，任一目标存在冲突时全部不写。未托管的规则与模板完全一致时会自动接管；已托管和未托管规则完全相同时会消除重复，存在无法识别或不一致的同名规则、非空 `AGENTS.override.md` 时拒绝修改，需先人工核对。`--dest` 在此模式下指定单个规则目录（不能与 `--target all` 同用）。只采用适合自己的约定，项目命令和特定约束仍放在项目已有说明中。
 
 ## 从旧目录迁移
 

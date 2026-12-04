@@ -87,7 +87,7 @@ Keep **one canonical Skills path** and **one global rules file** per harness, av
 
 | Harness | Single Skills Path | Recommended Skills | Global Rules | Deduplication Rule |
 | --- | --- | --- | --- | --- |
-| **Claude Code** | `~/.claude/skills/` | `eng`, `verify`, `design`, `reflect`, `grill-me` (all 5) | `~/.claude/CLAUDE.md` (optional) | Does not scan `~/.agents/skills/`; do not also install the same Marketplace plugin. |
+| **Claude Code** | `~/.claude/skills/` | `eng`, `verify`, `design`, `reflect`, `grill-me` (all 5) | `~/.claude/CLAUDE.md` | Does not scan `~/.agents/skills/`; do not also install the same Marketplace plugin. |
 | **Antigravity (App / IDE / CLI)** | `~/.gemini/config/skills/` | `eng`, `verify`, `design`, `reflect` (skip `grill-me`) | `~/.gemini/AGENTS.md` (shared by App & CLI) | App, IDE, and CLI all read `~/.gemini/config/skills/`; **do not** duplicate into `~/.gemini/antigravity-cli/skills/` or legacy `~/.gemini/skills/`; skip `grill-me` to avoid colliding with native `/grill-me`. |
 | **Codex** | `~/.agents/skills/` | `eng`, `verify`, `design`, `reflect`, `grill-me` (all 5) | `~/.codex/AGENTS.md` | Codex scans both `~/.agents/skills/` and `~/.codex/skills/`; standardize on `~/.agents/skills/` and keep `~/.codex/skills/` free of duplicates (leave `.system/` intact). |
 
@@ -96,18 +96,17 @@ Keep **one canonical Skills path** and **one global rules file** per harness, av
 ./install.sh all --target claude --force
 ./install.sh eng verify design reflect --target antigravity --force
 ./install.sh all --target agents --force
-./install.sh --global-rules --target codex
-./install.sh --global-rules --dest "$HOME/.gemini"
+./install.sh --global-rules --target all
 ```
 
-The global rules template remains a separate opt-in:
+The global rules template remains a separate opt-in supporting `--target codex` (default, `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`), `antigravity` (`~/.gemini/AGENTS.md`), `claude` (`~/.claude/CLAUDE.md`), or `all` (validates and syncs all three together):
 
 ```bash
-./install.sh --global-rules --target codex --dry-run
-./install.sh --global-rules --target codex
+./install.sh --global-rules --target all --dry-run
+./install.sh --global-rules --target all
 ```
 
-This requires Node.js 18+, preserves non-managed content, backs up changes, skips identical content, and refuses a nonempty shadowing `AGENTS.override.md`. In this mode `--dest` selects a rules directory. Adopt only relevant guidance; project commands and constraints belong in the project's own instructions.
+This requires Node.js 18+, preserves non-managed content, backs up changes, skips identical content, validates every destination before writing in `--target all`, and refuses a nonempty shadowing `AGENTS.override.md`. In this mode `--dest` selects one rules directory and cannot be combined with `--target all`. Adopt only relevant guidance; project commands and constraints belong in the project's own instructions.
 
 ## Migration
 

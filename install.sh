@@ -45,14 +45,15 @@ Options:
   --list            List available Skills and groups
   --help, -h        Show this help
   --force, -f       Replace an existing installed Skill
-  --global-rules    Install the rules template into Codex global AGENTS.md only
+  --global-rules    Install the rules template into global rules (default: codex)
+                    Supports --target codex, antigravity, claude, or all
                     (requires Node.js 18+; preserves other content and backs up changes)
 
 Examples:
   ./install.sh design --target agents
   ./install.sh verify --dest ./local-skills --dry-run
   ./install.sh all --target all --dry-run
-  ./install.sh --global-rules --target codex --dry-run
+  ./install.sh --global-rules --target all --dry-run
 
 Targets:
   agents           $HOME/.agents/skills
@@ -269,9 +270,35 @@ fi
 
 if [[ "$GLOBAL_RULES" -eq 1 ]]; then
   [[ "${#REQUESTED[@]}" -eq 0 && "$FORCE" -eq 0 ]] || fail "--global-rules cannot be combined with Skills/groups or --force"
-  [[ "$TARGET_WAS_SET" -eq 0 || "$TARGET" == "codex" ]] || fail "--global-rules currently supports --target codex only"
   command -v node >/dev/null 2>&1 || fail "--global-rules requires Node.js 18+"
-  exec node "$ROOT/scripts/install-global-rules.mjs" "${DEST:-${CODEX_HOME:-$HOME/.codex}}" "$DRY_RUN"
+  local_target="codex"
+  if [[ "$TARGET_WAS_SET" -eq 1 ]]; then
+    local_target="$TARGET"
+  fi
+  if [[ -n "$DEST" && "$local_target" == "all" ]]; then
+    fail "--dest cannot be combined with --target all"
+  fi
+  codex_home="${CODEX_HOME:-$HOME/.codex}"
+  case "$local_target" in
+    codex)
+      exec node "$ROOT/scripts/install-global-rules.mjs" "${DEST:-$codex_home}" "$DRY_RUN" "AGENTS.md"
+      ;;
+    antigravity)
+      exec node "$ROOT/scripts/install-global-rules.mjs" "${DEST:-$HOME/.gemini}" "$DRY_RUN" "AGENTS.md"
+      ;;
+    claude)
+      exec node "$ROOT/scripts/install-global-rules.mjs" "${DEST:-$HOME/.claude}" "$DRY_RUN" "CLAUDE.md"
+      ;;
+    all)
+      exec node "$ROOT/scripts/install-global-rules.mjs" --batch "$DRY_RUN" \
+        "$codex_home" "AGENTS.md" \
+        "$HOME/.gemini" "AGENTS.md" \
+        "$HOME/.claude" "CLAUDE.md"
+      ;;
+    *)
+      fail "--global-rules supports --target codex, antigravity, claude, or all"
+      ;;
+  esac
 fi
 
 resolve_requests
