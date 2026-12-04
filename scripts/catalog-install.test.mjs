@@ -175,12 +175,15 @@ test('references are packaged and readable without a development Skill', () => {
 test('antigravity and antigravity-cli replace deprecated gemini target across installers', t => {
   const home = workspace(t);
   const env = { ...process.env, HOME: home };
-  const expectedDirs = [
+  const installAllDirs = [
     path.join(home, '.agents', 'skills'),
     path.join(home, '.claude', 'skills'),
     path.join(home, '.gemini', 'config', 'skills'),
-    path.join(home, '.gemini', 'antigravity-cli', 'skills'),
     path.join(home, '.config', 'opencode', 'skills'),
+  ];
+  const uninstallAllDirs = [
+    ...installAllDirs,
+    path.join(home, '.gemini', 'antigravity-cli', 'skills'),
   ];
   for (const kind of ['npm', 'shell', 'remove']) {
     const deprecated = run(kind, ['design', '--target', 'gemini', '--dry-run'], env);
@@ -188,8 +191,15 @@ test('antigravity and antigravity-cli replace deprecated gemini target across in
     assert.match(deprecated.output, /deprecated target: gemini/i);
 
     const allDry = succeeds(kind, ['design', '--target', 'all', '--dry-run'], env);
+    const expectedDirs = kind === 'remove' ? uninstallAllDirs : installAllDirs;
     for (const dir of expectedDirs) {
       assert.ok(allDry.includes(path.join(dir, 'design')), `${kind} --target all missing ${dir}`);
+    }
+    if (kind !== 'remove') {
+      assert.ok(!allDry.includes(path.join(home, '.gemini', 'antigravity-cli', 'skills')),
+        `${kind} --target all must not duplicate into antigravity-cli when antigravity is included`);
+      assert.ok(!allDry.includes(path.join(home, '.codex', 'skills')),
+        `${kind} --target all must not duplicate into codex when agents is included`);
     }
     assert.ok(!allDry.includes(path.join(home, '.gemini', 'skills')), `${kind} --target all still includes legacy gemini path`);
   }

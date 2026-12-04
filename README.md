@@ -39,9 +39,9 @@
 
 工程例证覆盖[幂等与租户隔离](eng/references/software-quality.md#worked-examples-idempotency-and-tenant-scope)、[兼容迁移](eng/references/database-engineering.md#worked-example-renaming-a-populated-column)和[发布状态归属](eng/references/architecture-decisions.md#worked-example-one-owner-for-publish-state)。数据库专属语法标注适用引擎，不作为跨数据库通则。
 
-`verify` 的[场景参考](verify/references/scenarios.md)覆盖支付响应丢失、草稿恢复、账号权限切换、批量部分完成，以及文档冲突或缺失、请求乱序、隔离复现、证据充分性、性能主张、已有数据升级和间歇失败。它沿产品预期、技术机制和实际证据推导检查，区分不符合要求、必需证据缺失和非阻塞风险，复用已有工具而不要求新测试框架。`reflect` 支持同范围替换、局部例外和明确撤销；记录始终受宿主规则约束；不会默认写入全局。
+`verify` 的[场景参考](verify/references/scenarios.md)覆盖支付响应丢失、草稿恢复、账号权限切换、批量部分完成，以及文档冲突或缺失、请求乱序、隔离复现、证据充分性、性能主张、优化/精简等价性、已有数据升级和间歇失败。它沿产品预期、技术机制和实际证据推导检查，区分不符合要求、必需证据缺失和非阻塞风险，复用已有工具而不要求新测试框架。`reflect` 支持同范围替换、局部例外和明确撤销；记录始终受宿主规则约束；不会默认写入全局。
 
-这些例子是指导资料，不是已执行的测试报告。上游来源用于说明借鉴的方法，不代表已经证明本库的模型增益。具体证据层级见[工作流程与评估](docs/workflow.md)，规则与偏好的落点见[职责说明](docs/three-layers.md)。
+这些例子是指导资料，不是已执行的测试报告，也不代表已经证明本库的模型增益。具体证据层级见[工作流程与评估](docs/workflow.md)，规则与偏好的落点见[职责说明](docs/three-layers.md)。
 
 ## 项目设计与架构文档
 
@@ -83,7 +83,26 @@ npx --package my-coding-skills skills references
 | `meta` | `reflect` |
 | `all` | 全部 5 个 Skill，显式选择才安装 |
 
-`grill-me` 不设单成员分组别名，按名称直接安装或通过 `all` 安装。目标支持 `agents`（默认的 `~/.agents/skills`）、`codex`（`${CODEX_HOME:-$HOME/.codex}/skills`）、`claude`、`antigravity`（`~/.gemini/config/skills`）、`antigravity-cli`（`~/.gemini/antigravity-cli/skills`）、`opencode` 和 `all`。`all` 写入 agents、claude、antigravity、antigravity-cli、opencode 五处。`--dest DIR` 指定一个自定义目录，不能与显式 `--target all` 同用；`--force` 替换已存在的同名 Skill。
+`grill-me` 不设单成员分组别名，按名称直接安装或通过 `all` 安装。目标支持 `agents`（默认的 `~/.agents/skills`）、`codex`（`${CODEX_HOME:-$HOME/.codex}/skills`，勿与 `agents` 同时装同名 Skill）、`claude`（`~/.claude/skills`）、`antigravity`（`~/.gemini/config/skills`，Antigravity App / IDE / CLI 共享）、`antigravity-cli`（`~/.gemini/antigravity-cli/skills`，仅 CLI 覆盖用，勿与 `antigravity` 同装）、`opencode` 和 `all`。安装时 `all` 写入 agents、claude、antigravity、opencode 四处（避免 Codex 与 Antigravity CLI 重复加载）；卸载时 `all` 额外清理 `antigravity-cli` 历史副本。`--dest DIR` 指定一个自定义目录，不能与显式 `--target all` 同用；`--force` 替换已存在的同名 Skill。
+
+### 主力 Harness 精简与防重复策略
+
+同一个 Harness 只保留**唯一一条 Skills 路径**和**唯一一份全局规则**，且避免独立安装与同名插件并存，同时跳过已被宿主原生覆盖的能力：
+
+| Harness | 唯一 Skills 路径 | 推荐安装的 Skill | 全局规则落点 | 防重复要点 |
+| --- | --- | --- | --- | --- |
+| **Claude Code** | `~/.claude/skills/` | `eng`、`verify`、`design`、`reflect`、`grill-me`（全 5 个） | `~/.claude/CLAUDE.md`（按需） | 不扫 `~/.agents/skills/`；不要再叠加安装同名 Marketplace 插件。 |
+| **Antigravity（App / IDE / CLI）** | `~/.gemini/config/skills/` | `eng`、`verify`、`design`、`reflect`（省去 `grill-me`） | `~/.gemini/AGENTS.md`（App 与 CLI 共享） | App、IDE、CLI 均读 `~/.gemini/config/skills/`；**不要**再往 `~/.gemini/antigravity-cli/skills/` 或旧 `~/.gemini/skills/` 装第二份；省去 `grill-me` 避免与原生 `/grill-me` 撞名。 |
+| **Codex** | `~/.agents/skills/` | `eng`、`verify`、`design`、`reflect`、`grill-me`（全 5 个） | `~/.codex/AGENTS.md` | Codex 同时扫 `~/.agents/skills/` 与 `~/.codex/skills/`；统一放 `~/.agents/skills/`，**不要**在 `~/.codex/skills/` 放重复副本（保留 `.system/`）。 |
+
+```bash
+# 按上述策略一次性同步三个主力 Harness（独立安装方式）
+./install.sh all --target claude --force
+./install.sh eng verify design reflect --target antigravity --force
+./install.sh all --target agents --force
+./install.sh --global-rules --target codex
+./install.sh --global-rules --dest "$HOME/.gemini"
+```
 
 通用规则模板保留为独立选项，不随 Skill 安装：
 
@@ -203,4 +222,4 @@ docs/
 
 ## 许可证
 
-本仓库自有内容使用 [MIT License](LICENSE)。参考资料如有来源说明，见对应文件。
+本仓库使用 [MIT License](LICENSE)。

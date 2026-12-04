@@ -37,7 +37,3 @@
 ## 实质变更记录
 
 实质改变系统边界时，按 `eng` 入口约定更新最小架构记录（问题约束、备选取舍、状态归属、失败与兼容边界），区分当前实现与计划方案，不把未经确认的实现现状写成设计目标。
-
-## 借鉴来源
-
-提炼并本地化自 PeterHdd `engineering-system-designer` 与 `engineering-backend-architect`：https://github.com/PeterHdd/agent-skills/tree/main/skills

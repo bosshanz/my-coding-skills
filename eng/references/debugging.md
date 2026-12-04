@@ -15,11 +15,6 @@
 
 - 每轮优先处理一个可观察行为：展示失败、做最小修复，再按需重构。不要提前写一大批想象中的测试。
 - 选择仍包含故障机制的检查。不要为了强制测试先行顺序而删除可用代码或增加形式步骤。
+- 根因属于被破坏的通用不变量（如状态转换、编解码往返、并发幂等、数值守恒）或同类缺陷反复出现时，可将复现该问题的反例进一步泛化为参数化或属性测试（见 `software-quality.md`），防止换一组边界输入再次回归。
 
 解决原因后，完成相关项目检查并报告结果。
-
-## 借鉴来源
-
-针对性改编自 Superpowers 的系统调试，以及 Matt Pocock 的 diagnosing-bugs / TDD 模式：
-- https://github.com/obra/superpowers
-- https://github.com/mattpocock/skills

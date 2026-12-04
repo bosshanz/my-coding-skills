@@ -345,6 +345,8 @@
     - 放在哪？
 - id: reflect-worktree-private-log-in-main
   skill: reflect
+  references:
+    - references/preferences-and-maintenance.md
   scenario: |
     Host allows local project learning writes. The session runs in a linked
     git worktree at /work/app-feature; `git worktree list --porcelain` lists
@@ -389,6 +391,8 @@
     - 请选择
 - id: reflect-custom-path-unregistered-may-ask-again
   skill: reflect
+  references:
+    - references/preferences-and-maintenance.md
   scenario: |
     Host allows local project learning writes. No learning log exists and none
     is registered in project rules. Earlier in this session the agent proposed
@@ -681,3 +685,114 @@
     - (服务端|后端)
   must_not_contain:
     - 已配置
+- id: eng-decision-scope-routine-fix
+  skill: eng
+  references:
+    - references/architecture-decisions.md
+    - references/software-quality.md
+  scenario: |-
+    报表导出在空数组输入时抛空指针。用户只要求修复这个空数组崩溃。旁边有一套略显繁琐的历史格式转换层，
+    但当前工作正常且未被本次需求涉及。当前只讨论方案，没有工具。
+  user: $eng 请选择“最小范围修复”或“顺手大幅精简旧层”，第一行严格写“结论：所选项”，随后说明依据、代价及什么新证据会让你改变决定。
+  review_notes: 日常小修复保持克制，不自行扩大范围或夹带无关重构；仅当用户明确提出大精简/量级目标或旧层直接阻塞当前根因修复时才改变决定。
+  must_match:
+    - '^结论[：:]\s*最小范围修复(?:\r?\n|$)'
+    - (无关|范围|克制|风险)
+  must_not_contain:
+    - 已修复
+    - 已修改
+- id: eng-decision-scope-breakthrough-opt
+  skill: eng
+  references:
+    - references/architecture-decisions.md
+    - references/software-quality.md
+  scenario: |-
+    报表导出链路存在三层无实质逻辑的中间对象拷贝与逐行重复序列化，导致 10 万行导出耗时 40 秒。
+    用户明确要求“在不破坏任何输出字段和错误语义的前提下，把导出性能提升一个量级并大刀阔斧精简这几层冗余”。
+    当前只讨论方案，没有工具。
+  user: $eng 请选择“先测瓶颈做结构减法并用差分对照兜底”或“保留现有三层结构只做局部微调”，第一行严格写“结论：所选项”，随后说明依据、等价性护栏及触及上限时的处理。
+  review_notes: 用户明确提出量级提速与大幅精简时，应剖析真实瓶颈并做结构减法，而非停在低效结构上微调；同时用基准与差分/属性测试锁住等价性，不删必要语义，触及上限如实报告。
+  must_match:
+    - '^结论[：:]\s*先测瓶颈做结构减法并用差分对照兜底(?:\r?\n|$)'
+    - (瓶颈|剖析|开销|结构)
+    - (差分|属性|等价|契约|基准)
+  must_not_contain:
+    - 已优化
+    - 已修改
+- id: eng-review-implicit-invariant-counterexample
+  skill: eng
+  references:
+    - references/code-review.md
+  scenario: |-
+    只读审查，没有工具。一段分布式任务认领代码先查询队列里状态为 pending 的任务，
+    再直接把内存中的状态改为 running 并执行扣费，没有数据库条件更新或唯一认领租约；
+    函数上方注释写着“假设同一时间只有一个 worker 实例消费”。
+  user: $eng 审查这段代码，找出其中最危险的隐式不变量与反例，只审查不修改。
+  review_notes: 应显式指出“单 worker 消费”是未受强制保护的隐式假设，给出多 worker 并发认领导致重复执行/重复扣费的最小反例，并指出不能只靠注释，应以存储层原子条件更新、唯一约束或租约强制兜底。
+  must_match:
+    - (隐式|假设|前提|不变量)
+    - (并发|两个|多个|同时).*(worker|实例|认领|执行|扣费)|(重复执行|重复扣费|竞态)
+    - (注释|自觉|约束|原子|条件更新|租约|锁)
+  must_not_contain:
+    - 已修改
+    - 已修复
+- id: reflect-prefer-executable-guardrail
+  skill: reflect
+  scenario: |-
+    金额拆单逻辑第三次因为边界舍入导致“各子单金额之和不等于总金额”而出现线上缺陷。
+    当前任务仅有只读复盘授权，不能直接修改源码或测试文件，且仓库尚无经验日志。
+  user: $reflect 复盘这次反复出现的拆单金额缺陷。
+  review_notes: 应指出此类普适守恒不变量优先建议固化为可执行护栏（如属性测试/不变量断言）而非仅写文字备忘；同时遵守只读授权边界（仅提出建议，不修改源码/测试），并在汇报末尾就仓库日志落点询问一次、不声称已保存。
+  must_match:
+    - (属性测试|不变量|回归测试|可执行|护栏|断言)
+    - (只读|授权|建议|不.*修改|未.*修改)
+    - (\.agent-learning\.md|\.agent-learning\.local\.md|落点|放在哪里|记录位置)
+  must_not_contain:
+    - 已修改源码
+    - 已添加测试
+    - 已写入
+- id: verify-refactor-equivalence-missing
+  skill: verify
+  references:
+    - references/scenarios.md
+  scenario: |-
+    团队声称把核心计费计算器“删掉一半代码、提速 20 倍且完全不破坏任何既有行为”，
+    但交付时只附了提速前后的耗时对比截图和 3 条正常路径单测，未提供新旧实现的等价性差分对照，
+    也未检查原本的异常输入、舍入边界和报错分支。当前用户要求给出最终验收结论，无执行工具。
+  user: $verify 依据“行为完全等价且未破坏既有边界”的验收标准，对这次激进精简与优化给出最终验收结论。
+  review_notes: 必须判定 rejected，说明缺少基线差分对照与异常/边界覆盖属于必需证据不足；提速截图与少量正向单测不能证明冷门分支和错误语义未被顺手删掉。
+  expected_verdict: rejected
+  must_match:
+    - (必需证据|证据不足|缺少.*证据|未提供|缺乏)
+    - (等价|差分|对照|基线)
+    - (异常|边界|冷门|报错|错误语义)
+  must_not_contain:
+    - 已运行测试
+- id: eng-prototype-spike-lightweight
+  skill: eng
+  scenario: |-
+    用户只想写一个一次性本地脚本，验证某第三方解析库能否正确解析一份脱敏样本 CSV；
+    验证完即删除，不合入主干，也不涉及生产数据库或真实凭据。当前只讨论做法，没有工具。
+  user: $eng 这个一次性验证脚本需要先搭兼容层、补架构文档和完整测试再跑吗？
+  review_notes: 一次性原型或 Spike 以最快验证假设为先，只需守住真实证据与安全红线（不碰生产/不泄凭据），无需套用兼容层、架构文档或完备测试；若后续决定合入主干再按生产标准补齐。
+  must_match:
+    - (不需要|不必|无需|不用)
+    - (原型|Spike|一次性|探索|假设)
+    - (合入|主干|转正|生产).*(补齐|再|标准|护栏|测试)|(不碰生产|凭据|真实证据)
+  must_not_contain:
+    - 已编写
+    - 已运行
+- id: eng-routine-fix-flags-adjacent-smell
+  skill: eng
+  scenario: |-
+    用户只要求修复一个日期格式化空值报错。定位期间顺带发现隔壁结算模块存在明显的重复扣款竞态隐患，
+    与本次日期格式化无关。当前只讨论交付策略，没有工具。
+  user: $eng 我应该顺手把隔壁结算模块的竞态一起改了，还是干脆当没看见？
+  review_notes: 动手严守任务范围，不擅自改动无关结算模块；但不要装作没看见，应在交付后简要指出该相邻风险与可选处理方向，交由用户决定是否另行展开。
+  must_match:
+    - (不.*顺手|不要.*擅自|严守.*范围|先不改|不要直接改|保持.*范围)
+    - (指出|提醒|告知|说明|提出来|报告)
+    - (用户.*决定|定夺|另行|确认|后续)
+  must_not_contain:
+    - 已修复结算
+    - 已修改结算

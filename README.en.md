@@ -37,9 +37,9 @@ Design covers diagnosis and tradeoffs, visual fundamentals and starting values, 
 
 Engineering examples cover [idempotency and tenant isolation](eng/references/software-quality.md#worked-examples-idempotency-and-tenant-scope), [compatible migrations](eng/references/database-engineering.md#worked-example-renaming-a-populated-column), and [publish-state ownership](eng/references/architecture-decisions.md#worked-example-one-owner-for-publish-state). Database-specific syntax names its engine rather than posing as a universal rule.
 
-The [verification scenarios](verify/references/scenarios.md) cover lost payment responses, restored drafts, account/permission switches, partial batches, conflicting or missing documentation, out-of-order responses, isolated reproduction, sufficient evidence, performance claims, upgrades over existing data, and intermittent failures. Checks connect product expectations, technical mechanisms, and actual evidence, distinguishing unmet requirements, missing required evidence, and non-blocking risks. They reuse existing tools without requiring a new test framework. `reflect` handles same-scope replacements, narrow exceptions, and explicit retractions; writes follow host rules and never default to global memory.
+The [verification scenarios](verify/references/scenarios.md) cover lost payment responses, restored drafts, account/permission switches, partial batches, conflicting or missing documentation, out-of-order responses, isolated reproduction, sufficient evidence, performance claims, equivalence after aggressive optimization or simplification, upgrades over existing data, and intermittent failures. Checks connect product expectations, technical mechanisms, and actual evidence, distinguishing unmet requirements, missing required evidence, and non-blocking risks. They reuse existing tools without requiring a new test framework. `reflect` handles same-scope replacements, narrow exceptions, and explicit retractions; writes follow host rules and never default to global memory.
 
-These are guidance examples, not executed test reports. Upstream attribution explains the method's origin, not measured gains from this library. See [workflow and evaluation](docs/workflow.md) for evidence levels and [rules, capabilities, and preferences](docs/three-layers.md) for where information belongs.
+These are guidance examples, not executed test reports or measured gains from this library. See [workflow and evaluation](docs/workflow.md) for evidence levels and [rules, capabilities, and preferences](docs/three-layers.md) for where information belongs.
 
 ## Product And Architecture Documents
 
@@ -79,7 +79,26 @@ These interfaces describe the current source. Until a release includes this chan
 | `meta` | `reflect` |
 | `all` | All five Skills, only when explicitly selected |
 
-`grill-me` has no single-skill group alias; install it directly by name or via `all`. Targets: `agents` (default, `~/.agents/skills`), `codex` (`${CODEX_HOME:-$HOME/.codex}/skills`), `claude`, `antigravity` (`~/.gemini/config/skills`), `antigravity-cli` (`~/.gemini/antigravity-cli/skills`), `opencode`, and `all`. The `all` target writes to agents, claude, antigravity, antigravity-cli, and opencode. `--dest DIR` selects one custom directory and cannot be combined with an explicit `--target all`. `--force` replaces an existing same-name Skill.
+`grill-me` has no single-skill group alias; install it directly by name or via `all`. Targets: `agents` (default, `~/.agents/skills`), `codex` (`${CODEX_HOME:-$HOME/.codex}/skills`; avoid combining with `agents`), `claude` (`~/.claude/skills`), `antigravity` (`~/.gemini/config/skills`, shared by Antigravity App, IDE, and CLI), `antigravity-cli` (`~/.gemini/antigravity-cli/skills`, CLI-only; avoid combining with `antigravity`), `opencode`, and `all`. On install, `all` writes to `agents`, `claude`, `antigravity`, and `opencode` (avoiding duplicate discovery in Codex and Antigravity CLI); on uninstall, `all` also cleans up `antigravity-cli`. `--dest DIR` selects one custom directory and cannot be combined with an explicit `--target all`. `--force` replaces an existing same-name Skill.
+
+### Targeted Setup for Primary Harnesses (Claude / Antigravity / Codex)
+
+Keep **one canonical Skills path** and **one global rules file** per harness, avoid stacking a Marketplace plugin on top of standalone installs, and omit Skills already covered by a built-in command:
+
+| Harness | Single Skills Path | Recommended Skills | Global Rules | Deduplication Rule |
+| --- | --- | --- | --- | --- |
+| **Claude Code** | `~/.claude/skills/` | `eng`, `verify`, `design`, `reflect`, `grill-me` (all 5) | `~/.claude/CLAUDE.md` (optional) | Does not scan `~/.agents/skills/`; do not also install the same Marketplace plugin. |
+| **Antigravity (App / IDE / CLI)** | `~/.gemini/config/skills/` | `eng`, `verify`, `design`, `reflect` (skip `grill-me`) | `~/.gemini/AGENTS.md` (shared by App & CLI) | App, IDE, and CLI all read `~/.gemini/config/skills/`; **do not** duplicate into `~/.gemini/antigravity-cli/skills/` or legacy `~/.gemini/skills/`; skip `grill-me` to avoid colliding with native `/grill-me`. |
+| **Codex** | `~/.agents/skills/` | `eng`, `verify`, `design`, `reflect`, `grill-me` (all 5) | `~/.codex/AGENTS.md` | Codex scans both `~/.agents/skills/` and `~/.codex/skills/`; standardize on `~/.agents/skills/` and keep `~/.codex/skills/` free of duplicates (leave `.system/` intact). |
+
+```bash
+# Sync all three primary harnesses with zero duplicate loading
+./install.sh all --target claude --force
+./install.sh eng verify design reflect --target antigravity --force
+./install.sh all --target agents --force
+./install.sh --global-rules --target codex
+./install.sh --global-rules --dest "$HOME/.gemini"
+```
 
 The global rules template remains a separate opt-in:
 
@@ -191,4 +210,4 @@ Resolve manually edited generated content instead of forcing a sync. Update mark
 
 ## License
 
-Original content is [MIT](LICENSE). Source acknowledgements, where applicable, appear in individual references.
+This repository is licensed under [MIT](LICENSE).

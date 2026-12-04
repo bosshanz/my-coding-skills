@@ -56,12 +56,12 @@ Examples:
 
 Targets:
   agents           $HOME/.agents/skills
-  codex            ${CODEX_HOME:-$HOME/.codex}/skills
+  codex            ${CODEX_HOME:-$HOME/.codex}/skills (avoid combining with agents)
   claude           $HOME/.claude/skills
-  antigravity      $HOME/.gemini/config/skills
-  antigravity-cli  $HOME/.gemini/antigravity-cli/skills
+  antigravity      $HOME/.gemini/config/skills (shared by Antigravity App, IDE, and CLI)
+  antigravity-cli  $HOME/.gemini/antigravity-cli/skills (CLI-only; avoid combining with antigravity)
   opencode         $HOME/.config/opencode/skills
-  all              agents, claude, antigravity, antigravity-cli, and opencode locations
+  all              agents, claude, antigravity, and opencode locations (avoids Codex/CLI duplicates)
 EOF
 }
 
@@ -177,7 +177,6 @@ resolve_destinations() {
         "$HOME/.agents/skills"
         "$HOME/.claude/skills"
         "$HOME/.gemini/config/skills"
-        "$HOME/.gemini/antigravity-cli/skills"
         "$HOME/.config/opencode/skills"
       )
       ;;

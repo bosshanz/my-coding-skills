@@ -47,7 +47,7 @@
 ## 示例：重命名已有数据的列与在线建索引
 
 - **列重命名（`display_name` → `public_name`）**：直接 `RENAME COLUMN` 会导致滚动发布中的旧实例报错。应新增可空 `public_name` → 部署双写/同步 → 有界批次回填（不覆盖更新写入）→ 对账后切读 → 窗口结束后删旧列。在同版本隔离库模拟新旧读写并存、回填中并发更新与中断恢复，并用代表性数据量评估锁与耗时。
-- **PostgreSQL 专用在线索引**：大型线上 PG 表使用 `CREATE INDEX CONCURRENTLY` 减少写阻塞（不能在事务块内运行，注意迁移工具的自动事务包装；构建失败可能残留 `INVALID` 索引，恢复时须检查有效性而非仅看同名索引存在）。详见目标版本 [PostgreSQL CREATE INDEX 文档](https://www.postgresql.org/docs/current/sql-createindex.html)。示例结构借鉴 [Supabase Postgres 最佳实践](https://github.com/supabase/agent-skills/tree/main/skills/supabase-postgres-best-practices)。
+- **PostgreSQL 专用在线索引**：大型线上 PG 表使用 `CREATE INDEX CONCURRENTLY` 减少写阻塞（不能在事务块内运行，注意迁移工具的自动事务包装；构建失败可能残留 `INVALID` 索引，恢复时须检查有效性而非仅看同名索引存在）。详见目标版本 [PostgreSQL CREATE INDEX 文档](https://www.postgresql.org/docs/current/sql-createindex.html)。
 
 ## 容量与故障排查
 

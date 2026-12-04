@@ -43,12 +43,12 @@ Groups:
 
 Targets:
   agents           ${join(homedir(), '.agents', 'skills')} (default)
-  codex            ${join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'skills')}
+  codex            ${join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'skills')} (avoid combining with agents)
   claude           ${join(homedir(), '.claude', 'skills')}
-  antigravity      ${join(homedir(), '.gemini', 'config', 'skills')}
-  antigravity-cli  ${join(homedir(), '.gemini', 'antigravity-cli', 'skills')}
+  antigravity      ${join(homedir(), '.gemini', 'config', 'skills')} (shared by Antigravity App, IDE, and CLI)
+  antigravity-cli  ${join(homedir(), '.gemini', 'antigravity-cli', 'skills')} (CLI-only; avoid combining with antigravity)
   opencode         ${join(homedir(), '.config', 'opencode', 'skills')}
-  all              Install to agents, claude, antigravity, antigravity-cli, and opencode target directories
+  all              Install to agents, claude, antigravity, and opencode (avoids Codex/CLI duplicates)
 
 Examples:
   skills add ui --target agents
@@ -107,7 +107,7 @@ function targetDirs(target, dest) {
     throw new Error('deprecated target: gemini; use antigravity or antigravity-cli');
   }
   if (target === 'all') {
-    return [targets.agents, targets.claude, targets.antigravity, targets['antigravity-cli'], targets.opencode];
+    return [targets.agents, targets.claude, targets.antigravity, targets.opencode];
   }
   if (!targets[target]) {
     throw new Error(`unknown target: ${target}`);

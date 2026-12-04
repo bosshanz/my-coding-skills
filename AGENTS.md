@@ -12,6 +12,7 @@ Portable optional skills and engineering references. These rules govern this rep
 ## Structure and verification
 
 - `*/SKILL.md` contains a self-contained optional capability. Engineering documents live with the optional `eng` skill in `eng/references/`. Keep installation and migration docs consistent with the catalog.
+- Entry budget and pruning discipline: keep `templates/AGENTS.md` (target ≤ 20 lines) and each `*/SKILL.md` (target ≤ 45 lines) focused on high-leverage, counter-intuitive guardrails; offload low-frequency procedures, templates, and stack-specific details to `references/`. Avoid append-only prompt bloat — before adding an entry rule, check whether it belongs in `references/` or can merge/retire lower-leverage prose, and when frontier models upgrade, prune internalized rules using baseline ablation (see `eng/references/ablation.md`) rather than intuition.
 - `external-cli` and its former adapter names are removed; they are rejected by the installer and remain uninstall-only leftovers.
 - Required for library changes: `npm test`, `npm run doctor`, and `git diff --check`. Catalog or installer CLI (`bin/skills.mjs`) changes also require `npm run check:cli`. Inspect `git status --short` and preserve unrelated work.
 - Choose additional checks by changed behavior and actual risk. Fixture loading and static checks do not prove model behavior. Do not invoke external models or agents without applicable authorization. Keep historical evaluation results in their original context.
