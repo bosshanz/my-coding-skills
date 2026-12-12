@@ -37,7 +37,7 @@
 
 设计参考覆盖诊断与取舍、视觉基本功与参数起点、交互模式、动效、设计语言和结果判断，适用于产品工具、展示网站及原生界面。除三类产品的[选择示例](design/references/design-direction.md#calibration-examples)，还提供六组成对案例：[浏览与比较、表单依赖、动作可逆性](design/references/interaction.md#paired-examples)、[既有品牌约束](design/references/design-direction.md#paired-examples)、[操作频率与减少动态效果](design/references/animation.md#paired-examples)。每组固定背景，只改变关键约束，说明具体方案、理由、代价、重新判断条件和验证方法。渲染检查外观，实际操作检查流程，正常速度播放及中断操作检查动画。
 
-工程例证覆盖[幂等与租户隔离](eng/references/software-quality.md#worked-examples-idempotency-and-tenant-scope)、[兼容迁移](eng/references/database-engineering.md#worked-example-renaming-a-populated-column)和[发布状态归属](eng/references/architecture-decisions.md#worked-example-one-owner-for-publish-state)。数据库专属语法标注适用引擎，不作为跨数据库通则。
+工程例证覆盖[可维护性与规则归属](eng/references/software-quality.md#independent-changes)、[幂等与租户隔离](eng/references/software-quality.md#worked-examples-idempotency-and-tenant-scope)、[兼容迁移](eng/references/database-engineering.md#worked-example-renaming-a-populated-column)和[发布状态归属](eng/references/architecture-decisions.md#worked-example-one-owner-for-publish-state)。数据库专属语法标注适用引擎，不作为跨数据库通则。
 
 `verify` 的[场景参考](verify/references/scenarios.md)覆盖支付响应丢失、草稿恢复、账号权限切换、批量部分完成，以及文档冲突或缺失、请求乱序、隔离复现、证据充分性、性能主张、优化/精简等价性、已有数据升级和间歇失败。它沿产品预期、技术机制和实际证据推导检查，区分不符合要求、必需证据缺失和非阻塞风险，复用已有工具而不要求新测试框架。`reflect` 支持同范围替换、局部例外和明确撤销；记录始终受宿主规则约束；不会默认写入全局。
 
@@ -145,6 +145,8 @@ git diff --check
 ```
 
 `npm test` 检查目录与引用、fixture 加载、校验器回归、安装和卸载安全。`doctor` 检查资源完整性。
+
+在源码仓库用 `npm run eval:compare -- --prepare 2` 创建两轮[四组对照](docs/workflow.md#四组真实任务对照)。默认比较有无 `eng` 和 `design`，追加 `--against <旧版目录>` 可交叉比较两个 Skill 的新旧版本。命令只准备作业。见[首次对照](evals/results/studio-2026-12-12.md)和[新旧版实测](evals/results/studio-versions-2026-12-12.md)。
 
 路由代理、文本回答、宿主自报和真实执行是不同证据，详见 [工作流程与评估](docs/workflow.md)。`evals/results/` 中的历史报告只代表当时的版本。静态检查通过不证明删减后质量相当或更好，也不证明真实宿主的触发行为。需要证明增益时，使用相同模型、任务和环境的有无对照，单独记录结果；外部模型调用仍需相应授权。
 

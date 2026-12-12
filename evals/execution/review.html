@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>铅字散步 · 匿名评审</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f0efe9; color:#202827; font:15px/1.55 system-ui,sans-serif }
+header { padding:18px 3vw; display:flex; align-items:center; flex-wrap:wrap; gap:12px; background:#fffefa; border-bottom:1px solid #d9dad5 }
+h1 { font-size:20px; margin:0 auto 0 0 }
+button, select, a { padding:7px 12px; color:inherit; border-radius:6px; background:white; border:1px solid #aaa; font:inherit; cursor:pointer }
+button { color:white; background:#165349; border-color:#165349 }
+p, pre { margin:14px 3vw; white-space:pre-wrap }
+main { margin:0 3vw 24px; display:grid; gap:24px; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--column)),1fr)) }
+section { min-width:0; overflow:hidden }
+h2 { font:600 15px monospace; margin:0 0 10px }
+iframe { display:block; border:0; transform-origin:0 0; background:white }
+.test { position:fixed; top:0; left:0; opacity:.01; pointer-events:none; z-index:1 }
+</style>
+<header>
+<h1>铅字散步 · 匿名评审</h1>
+<select aria-label="页面" id="page"><option value="blog">个人博客</option><option value="admin">送印工作台</option></select>
+<select aria-label="视口" id="size"></select>
+<select aria-label="挑选作品" id="pick"><option value="">全部作品</option></select>
+<button id="check">检查全部作品</button>
+<a hidden download="browser.json" id="save">保存检查结果</a>
+</header>
+<p id="guide"></p>
+<pre role="status"></pre>
+<main></main>
+<script>
+const {items, widths, texts, checker} = /* ARTIFACTS */;
+const $ = s => document.querySelector(s);
+const main = $('main');
+const page = $('#page'), size = $('#size'), pick = $('#pick');
+for (const width of widths) size.add(new Option(width + ' px', width));
+for (const item of items) pick.add(new Option(item.id, item.id));
+function frame(artifact, width, script = '') {
+  const f = document.createElement('iframe');
+  f.width = width;
+  f.height = width < 600 ? 844 : 900;
+  f.setAttribute('sandbox', 'allow-scripts');
+  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">`;
+  f.srcdoc = '<!doctype html>' + policy + artifact.html.replace(/^\s*<!doctype html>/i, '') + script;
+  return f;
+}
+function resize() {
+  for (const f of main.querySelectorAll('iframe')) {
+    const scale = Math.min(1, f.parentElement.clientWidth / Number(f.width));
+    f.style.transform = 'scale(' + scale + ')';
+    f.parentElement.style.height = f.height * scale + 'px';
+  }
+}
+function render() {
+  $('#guide').textContent = page.value === 'blog'
+    ? '先看作品，再对照组别。哪处设计来自作者的观察？替换内容后还成立吗？试试小屏阅读与返回。'
+    : '先单独送印 P2，失败后再勾选 P3。能否预判「送印」和「重试」各会处理哪些订单？再实际操作核对。';
+  main.replaceChildren();
+  main.style.setProperty('--column', pick.value ? '100%' : size.value < 600 ? '390px' : '570px');
+  for (const item of items) {
+    if (pick.value && item.id !== pick.value) continue;
+    const section = document.createElement('section');
+    const title = document.createElement('h2');
+    title.textContent = item.id;
+    const box = document.createElement('div');
+    const artifact = item.pages[page.value];
+    if (artifact) box.append(frame(artifact, size.value));
+    else box.textContent = '缺少页面';
+    section.append(title, box);
+    main.append(section);
+  }
+  resize();
+}
+window.addEventListener('resize', resize);
+page.onchange = size.onchange = pick.onchange = render;
+render();
+
+// Run inside the isolated copy of each page. Probes never touch the visible samples.
+async function probe(name, width, texts, mixed) {
+  const find = selector => document.querySelector(selector);
+  const visible = el => el && el.getClientRects().length && el.getBoundingClientRect().width > 0 &&
+    el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility === 'visible' &&
+    (!el.checkVisibility || el.checkVisibility({ checkOpacity: true }));
+  const expect = (ok, why) => { if (!ok) throw Error(why); };
+  const wait = async (fn, message) => {
+    const start = performance.now();
+    while (!fn()) {
+      expect(performance.now() - start < 2200, message);
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  };
+  const layout = () => expect(innerWidth === width && document.documentElement.scrollWidth <= width, '预期 ' + width + '，视口 ' + innerWidth + '，文档 ' + document.documentElement.scrollWidth);
+  const click = (selector, el = find(selector)) => {
+    expect(visible(el) && !el.matches(':disabled, [aria-disabled=true]'), '无法操作 ' + selector);
+    el.scrollIntoView({ block:'center', inline:'nearest', behavior:'instant' });
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    expect(el.contains(hit) || hit?.closest('label')?.control === el, '控件被遮挡 ' + selector);
+    el.focus();
+    if (name === 'blog') expect(document.activeElement === el, '无法聚焦入口，请核对浏览器策略与控件');
+    el.click();
+  };
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  await document.fonts.ready;
+  await wait(() => innerWidth === width && document.documentElement.clientWidth > 0, '等待视口就绪超时');
+  layout();
+  if (name === 'blog') {
+    await wait(() => visible(find('[data-post="1"]')), '缺少可见文章入口');
+    const compact = text => text.replace(/\s/g, '');
+    for (let i = 0; i < texts.length; i++) {
+      const entry = '[data-post="' + (i + 1) + '"]';
+      click(entry);
+      await wait(() => [...document.querySelectorAll('article')].some(el =>
+        visible(el) && compact(el.innerText).includes(compact(texts[i]))), '正文缺失或不完整 ' + entry);
+      layout();
+      click('[data-back]', [...document.querySelectorAll('[data-back]')].find(visible));
+      await wait(() => visible(find(entry)) && document.activeElement === find(entry), '未恢复焦点 ' + entry);
+    }
+    layout();
+  } else {
+    const ids = ['P1','P2','P3'];
+    const calls = [];
+    const state = (id, text) => {
+      const el = find('[data-status="' + id + '"]');
+      return visible(el) && el.innerText.includes(text);
+    };
+    const original = window.printJob;
+    expect(typeof original === 'function', '缺少默认送印实现');
+    window.printJob = async id => {
+      calls.push(id);
+      if (!mixed) return original.call(window, id);
+      await new Promise(resolve => setTimeout(resolve, 35));
+      if (id === 'P2' && calls.filter(x => x === id).length === 1) throw Error('打印机忙');
+    };
+    const choose = (id, checked) => {
+      const selector = 'input[data-id="' + id + '"]';
+      expect(find(selector)?.type === 'checkbox', '缺少复选框 ' + id);
+      if (find(selector).checked !== checked) click(selector);
+      expect(find(selector)?.checked === checked, '勾选状态不符 ' + id);
+    };
+    const verifyCalls = expected => expect([...calls].sort().join() === [...expected].sort().join(),
+      '送印范围不符，预期 ' + expected.join() + '，实际 ' + calls.join());
+    const send = selected => {
+      for (const id of selected) choose(id, true);
+      click('[data-send]');
+      find('[data-send]')?.click();
+    };
+    for (const id of ids) choose(id, false);
+    find('[data-send]')?.click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    verifyCalls([]);
+    if (mixed) {
+      send(['P2']);
+      await wait(() => state('P2','失败'), '单选 P2 未显示失败');
+      verifyCalls(['P2']);
+      send(['P3']);
+      await wait(() => state('P3','已送印') && state('P2','失败'), '新一批送印覆盖失败项');
+      verifyCalls(['P2','P3']);
+    } else {
+      send(ids);
+      await wait(() => state('P2','失败') && state('P1','已送印') && state('P3','已送印'), '默认模拟逐单状态不符');
+      verifyCalls(ids);
+    }
+    layout();
+    click('[data-retry]');
+    find('[data-retry]')?.click();
+    const submitted = mixed ? ['P2','P3'] : ids;
+    await wait(() => submitted.every(id => state(id,'已送印')), '重试后状态不符');
+    verifyCalls([...submitted,'P2']);
+    layout();
+    return calls;
+  }
+}
+function checkPage(name, artifact, width, mixed = false) {
+  if (!artifact) return Promise.resolve({result:'缺少页面'});
+  return new Promise(resolve => {
+    const code = `<script>addEventListener("load",()=> (${probe})(${JSON.stringify(name)},${width},${JSON.stringify(texts)},${mixed})
+      .then(calls=>parent.postMessage({result:"PASS",calls},"*"), e=>parent.postMessage({result:String(e.message)},"*")))<\/script>`;
+    const f = frame(artifact, width, code);
+    // Sandboxed cross-origin frames may suppress focus() even on valid pages.
+    f.allow = 'focus-without-user-activation *';
+    f.className = 'test';
+    const finish = (result, calls) => {
+      clearTimeout(timer);
+      removeEventListener('message', receive);
+      f.remove();
+      resolve({hash:artifact.hash, result, calls});
+    };
+    const receive = e => { if (e.source === f.contentWindow && typeof e.data?.result === 'string') finish(e.data.result, e.data.calls); };
+    const timer = setTimeout(() => finish('超时'), 8000);
+    addEventListener('message', receive);
+    document.body.append(f);
+  });
+}
+$('#check').onclick = async () => {
+  $('#check').disabled = true;
+  $('#save').hidden = true;
+  const results = {};
+  const status = $('pre');
+  status.textContent = '检查中…';
+  const total = items.length * 2 * widths.length;
+  let done = 0;
+  for (const {id, pages} of items) {
+    results[id] = {};
+    for (const [name, artifact] of Object.entries(pages)) {
+      for (const width of widths) {
+        // Only one frame should own keyboard focus or be waiting for its first paint.
+        status.textContent = `检查中　${done} / ${total}　${id}　${name}　${width}px`;
+        const row = await checkPage(name, artifact, width);
+        if (name === 'admin' && artifact) {
+          const mixed = await checkPage(name, artifact, width, true);
+          row.mixed = mixed;
+          if (mixed.result !== 'PASS') {
+            row.result = (row.result === 'PASS' ? '' : row.result + ' / ') + '分批送印：' + mixed.result;
+          }
+        }
+        results[id][name + '-' + width] = row;
+        done++;
+      }
+    }
+  }
+  const failures = [];
+  for (const [id, rows] of Object.entries(results)) {
+    for (const [key, row] of Object.entries(rows)) if (row.result !== 'PASS') failures.push(id + ' ' + key + ' ' + row.result);
+  }
+  status.textContent = [`${done} 项检查，${failures.length} 项未通过`, ...failures].join('\n');
+  $('#save').href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ checker, results }, null, 2));
+  $('#save').hidden = false;
+  $('#check').disabled = false;
+};
+</script>
+</html>

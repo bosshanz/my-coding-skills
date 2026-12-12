@@ -70,6 +70,9 @@ check_file "evals/lib/contracts.mjs"
 check_file "evals/execution/harness.mjs"
 check_file "evals/execution/runner.mjs"
 check_file "evals/execution/harness.test.mjs"
+for file in compare-cli.mjs compare.mjs versions.mjs compare.test.mjs read.cjs check-studio.cjs review.html review-regression.mjs studio/{README.md,search.cjs,totals.cjs,redeem.cjs}; do
+  check_file "evals/execution/$file"
+done
 check_file "AGENTS.md"
 check_file "templates/AGENTS.md"
 check_file "scripts/install-global-rules.mjs"

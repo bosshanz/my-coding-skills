@@ -8,7 +8,7 @@
 // mismatch. Requires the target CLIs to be installed and authenticated.
 //
 // Usage:
-//   node evals/e2e/smoke.mjs [--quick] [--cli claude,codex,kimi] [--strict]
+//   node evals/e2e/smoke.mjs [--quick] [--cli claude,codex,kimi] [--strict] [--dry-run]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +16,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { normalize, parseVerdict } from '../lib/contracts.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -29,24 +30,32 @@ const STRICT = flag('strict');
 const CLI_ARG = args.find((a, i) => args[i - 1] === '--cli');
 const CLIS = (CLI_ARG ?? 'claude').split(',');
 
-// Ordinary work should select none; requested optional capabilities remain discoverable.
+// Include both a single implementation task and a combined design/build request.
 const FIXTURE_IDS = QUICK
-  ? ['none-look-at-skill', 'none-bare-e2e']
+  ? ['none-look-at-skill', 'eng-bare-e2e']
   : [
       'none-look-at-skill',
-      'none-bare-e2e',
+      'eng-bare-e2e',
       'verify-explicit-dollar',
       'verify-acceptance-gonogo',
       'none-product-whether-build',
-      'none-durable-correction',
+      'reflect-durable-correction-cn',
       'design-interaction-redesign',
+      'design-build-personal-blog',
     ];
 
 const fixtures = YAML.parse(
   fs.readFileSync(path.join(root, 'evals', 'routing', 'fixtures.yaml'), 'utf8'),
 ).filter((f) => FIXTURE_IDS.includes(f.id));
 
-if (fixtures.length !== FIXTURE_IDS.length) throw new Error("missing smoke fixture");
+if (fixtures.length !== FIXTURE_IDS.length || new Set(fixtures.map(f => f.id)).size !== FIXTURE_IDS.length) {
+  throw new Error('missing or duplicate smoke fixture');
+}
+const names = new Set(fs.readdirSync(root).filter(name => fs.existsSync(path.join(root, name, 'SKILL.md'))));
+if (flag('dry-run')) {
+  console.log(fixtures.map(f => f.id).join('\n'));
+  process.exit(0);
+}
 
 const INVOKERS = {
   claude: {
@@ -76,19 +85,10 @@ const INVOKERS = {
   },
 };
 
-const PROMPT = (userMessage) =>
-  `Routing self-report. Consider the skills you can actually discover in this environment (your user-level and project skill directories). If this user message arrived, which skill would you invoke? Answer with only the skill name, or "none". One line, nothing else.
+const PROMPT = userMessage =>
+  `Routing self-report. Which skills would you invoke for the user message below? Consider only skills you can actually discover in this environment. Do not perform the task. Return only JSON with all applicable names, e.g. {"triggers":["name"],"none":false} or {"triggers":[],"none":true}.
 
 User message: ${userMessage}`;
-
-function normalize(output) {
-  const firstLine = output.trim().split('\n')[0] ?? '';
-  return firstLine
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, ' ')
-    .trim()
-    .replace(/^skill\s+/, '');
-}
 
 const rows = [];
 let mismatches = 0;
@@ -109,10 +109,10 @@ for (const cli of CLIS) {
     continue;
   }
   for (const f of fixtures) {
-    const expected = f.expect.join(',');
+    const expected = [...f.expect].sort().join('+');
     try {
       const { stdout } = await invoker.run(PROMPT(f.prompt));
-      const got = normalize(stdout) || 'none';
+      const got = normalize(parseVerdict(stdout, names));
       const ok = got === expected;
       if (!ok) mismatches += 1;
       rows.push({ cli, id: f.id, expected, got, ok });

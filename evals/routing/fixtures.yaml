@@ -445,3 +445,21 @@
   strict: true
   rationale: 如无必要勿增实体，依据当前约束判断新增结构。
   source: engineering-principles
+- id: design-build-personal-blog
+  prompt: 帮我从零设计并实现一个中文摄影博客，既要一眼看出作者的个性，手机上也要好读。
+  expect: [design, eng]
+  strict: true
+  rationale: 同时需要原创视觉决策和前端实现。
+  source: studio
+- id: design-build-admin
+  prompt: 重新设计送印工作台的部分失败和重试交互，直接把新流程实现并跑通。
+  expect: [design, eng]
+  strict: true
+  rationale: 流程设计与开发同时发生，未要求独立验收。
+  source: studio
+- id: design-concept-only
+  prompt: 给独立书店的线上橱窗定一个原创视觉方向，只讲设计取舍，不写代码。
+  expect: [design]
+  strict: true
+  rationale: 只做视觉创作，无开发任务。
+  source: studio

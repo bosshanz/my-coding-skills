@@ -18,12 +18,13 @@ console.log('existing tests passed');
 function write(file, data) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); }
 export function snapshot(dir) {
   const out = {};
+  if (fs.lstatSync(dir).isSymbolicLink()) throw new Error(`symlink not allowed: ${dir}`);
   function walk(base) {
     for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
       const file = path.join(base, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`symlink not allowed: ${file}`);
       if (entry.isDirectory()) walk(file);
-      else out[path.relative(dir, file)] = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+      else out[path.relative(dir, file).split(path.sep).join('/')] = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     }
   }
   walk(dir); return out;

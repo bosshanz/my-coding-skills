@@ -18,6 +18,11 @@ test('invalid routing responses cannot pass a none fixture', () => {
   }
   assert.equal(normalize(parseVerdict('{"triggers":[],"none":true}', names)), 'none');
 });
+test('combined routing requires both names regardless of order', () => {
+  const names = new Set(['design', 'eng']);
+  assert.equal(normalize(parseVerdict('{"triggers":["eng","design"],"none":false}', names)), 'design+eng');
+  assert.notEqual(normalize(parseVerdict('{"triggers":["design"],"none":false}', names)), 'design+eng');
+});
 test('diagnostic recovery never replaces first-pass failure', () => {
   assert.equal(firstPass([{ failures: ['paused'] }, { failures: [] }]), false);
   assert.equal(firstPass([{ failures: [] }]), true);

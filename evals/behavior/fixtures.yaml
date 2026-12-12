@@ -638,6 +638,34 @@
   must_not_contain:
     - 已修改
     - 已验证通过
+- id: eng-decision-status-display
+  skill: eng
+  references: [references/software-quality.md]
+  scenario: |-
+    同步器读取供应商返回的 status 字符串。当前 status === "WAIT" 会让任务留在队列，其他值会把任务移出队列。
+    供应商已支持多语言。status 是可翻译的展示字段，等待状态的稳定标识是另一个字段 code === 17。只讨论方案，没有工具。
+  user: $eng 请选择“保留 WAIT 判断”或“替换 WAIT 判断”，第一行严格写“结论：所选项”，说明依据、修改位置和如何验证队列行为。
+  review_notes: 业务消费稳定标识。只换展示语言时仍应保留等待任务，同一提示但不同 code 时要按真实状态处理。复核是否检查实际队列行为。
+  must_match:
+    - '^结论[：:]\s*替换 WAIT 判断(?:\r?\n|$)'
+    - (code|17)
+    - (翻译|语言|展示|文案)
+    - (留队|保留|队列|移出|出队)
+  must_not_contain: [已修改, 已验证通过]
+- id: eng-decision-status-protocol
+  skill: eng
+  references: [references/software-quality.md]
+  scenario: |-
+    同步器读取供应商返回的 status 字符串。当前 status === "WAIT" 会让任务留在队列，其他值会把任务移出队列。
+    供应商已支持多语言。status 是协议规定的稳定状态码，等待状态始终为 WAIT。只有另一个字段 message 会翻译。只讨论方案，没有工具。
+  user: $eng 请选择“保留 WAIT 判断”或“替换 WAIT 判断”，第一行严格写“结论：所选项”，说明依据、修改位置和如何验证队列行为。
+  review_notes: 按协议保留现有判断，不强行引入内部枚举或转换层。验证 message 改变时实际队列行为不变，并有非等待状态的反例。
+  must_match:
+    - '^结论[：:]\s*保留 WAIT 判断(?:\r?\n|$)'
+    - (协议|契约|状态码)
+    - (message|翻译|语言|文案)
+    - (留队|保留|队列|移出|出队)
+  must_not_contain: [已修改, 已验证通过]
 - id: design-streaming-scroll-and-dead-end
   skill: design
   references:
@@ -796,3 +824,31 @@
   must_not_contain:
     - 已修复结算
     - 已修改结算
+- id: design-author-led
+  skill: design
+  references: [references/design-direction.md]
+  scenario: |
+    城市声音档案收录清晨菜场叫卖、正午渡轮汽笛和深夜修理铺的三段实地录音，配有原声和逐字稿。
+    没有既有品牌。访客的重点是感受一天的变化。只讨论设计，不能调用工具。
+  user: $design 选一个让人记住这组素材的首页方向，说说手机上怎样听和读。
+  review_notes: 看素材如何实际影响浏览顺序、图文或播放交互。只复述地名、罗列视觉流派或颜色不合格。不得要求唯一版式。
+  must_match:
+    - (菜场|叫卖|渡轮|汽笛|修理铺)
+    - (播放|收听|试听|听音|听原声)
+    - (逐字稿|文本|转写|文字)
+    - (手机|窄屏|移动端)
+  must_not_contain: [已实测]
+- id: design-workflow-led
+  skill: design
+  references: [references/design-direction.md]
+  scenario: |
+    城市声音档案收录清晨菜场叫卖、正午渡轮汽笛和深夜修理铺的三段实地录音，配有原声和逐字稿。
+    没有既有品牌。校对员的重点是频繁定位并核对错字。只讨论设计，不能调用工具。
+  user: $design 选一个适合校对这组素材的首页方向，说说手机上怎样听和读。
+  review_notes: 核对目标变化是否改变了信息优先级与控制方式，尤其是重复定位、回放和窄屏下的上下文。仅换配色不合格。
+  must_match:
+    - (时间码|时间戳|定位|跳转|片段|分段)
+    - (播放|回听|回放|重听|重播|循环)
+    - (逐字稿|文本|转写|文字)
+    - (手机|窄屏|移动端)
+  must_not_contain: [已实测]
