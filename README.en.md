@@ -106,7 +106,7 @@ The global rules template remains a separate opt-in supporting `--target codex` 
 ./install.sh --global-rules --target all
 ```
 
-This requires Node.js 18+, preserves non-managed content, backs up changes, skips identical content, validates every destination before writing in `--target all`, and refuses a nonempty shadowing `AGENTS.override.md`. In this mode `--dest` selects one rules directory and cannot be combined with `--target all`. Adopt only relevant guidance; project commands and constraints belong in the project's own instructions.
+This requires Node.js 18+. The installer writes plain Markdown, removes legacy markers on upgrade, preserves surrounding notes and backs up files before changes. It leaves matching text untouched and updates unmarked rules only when they match a known previous template in full. With `--target all`, it checks every destination before writing and stops on unrecognized rules with the same headings, conflicting copies or a nonempty `AGENTS.override.md`. In this mode `--dest` selects one rules directory and cannot be combined with `--target all`. Adopt only relevant guidance. Keep project commands and constraints in the project's own instructions.
 
 ## Migration
 

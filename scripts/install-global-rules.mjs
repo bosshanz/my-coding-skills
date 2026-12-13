@@ -1,12 +1,52 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Only older installs used these delimiters. Never emit them.
 const begin = '<!-- my-coding-skills:global-rules:start -->';
 const end = '<!-- my-coding-skills:global-rules:end -->';
 const allowedFilenames = new Set(['AGENTS.md', 'CLAUDE.md']);
+
+const rulesHeading = /^(?:# Agent 工作约定|## (?:1\. 工程与协作原则|2\. 面向用户的输出与表达规范))\s*$/m;
+const subagentHeading = /^## (?:3\. )?全局子智能体编排\s*$/m;
+
+// Each plain release contributes its line count and SHA-256 (LF, no final newline).
+// Match the entire body so that personal notes after it stay outside the update.
+const plainEditions = new Map([
+  ['0283f673eabdcaba8ff6ab086f5e6ed01764847a03c6438ac27b9df8ac794149', 18],
+  ['e8b108fb0ad5e4c424500de5afa594616b8c4a09b800f3879688d7197951dc7b', 18],
+]);
+
+function matchPlainRules(text, template) {
+  const start = text.search(/^# Agent 工作约定\r?$/m);
+  if (start >= 0) {
+    const before = text.slice(0, start);
+    const lines = text.slice(start).split('\n');
+    // A shorter revision may be an exact prefix of an older one.
+    const lengths = new Set([template.split('\n').length, ...plainEditions.values()]);
+    for (const count of [...lengths].sort((a, b) => b - a)) {
+      if (lines.length < count) continue;
+      const body = lines.slice(0, count).join('\n').replace(/\r$/, '');
+      const normalized = body.replaceAll('\r\n', '\n');
+      if (normalized !== template) {
+        const digest = createHash('sha256').update(normalized).digest('hex');
+        if (plainEditions.get(digest) !== count) continue;
+      }
+      const after = text.slice(start + body.length);
+      if (rulesHeading.test(before) || rulesHeading.test(after)) {
+        throw new Error('duplicate global rules require manual reconciliation before installation');
+      }
+      const replacement = body.includes('\r\n') ? template.replaceAll('\n', '\r\n') : template;
+      return { normalized, next: normalized === template ? text : before + replacement + after };
+    }
+  }
+  if (rulesHeading.test(text)) {
+    throw new Error('existing global rules require manual reconciliation before installation');
+  }
+  return null;
+}
 
 function planInstall(directory, filename = 'AGENTS.md') {
   if (!directory) throw new Error('expected destination directory');
@@ -35,8 +75,7 @@ function planInstall(directory, filename = 'AGENTS.md') {
   const stat = fs.lstatSync(target, { throwIfNoEntry: false });
   if (stat && !stat.isFile()) throw new Error(`refusing a symlink or non-regular ${filename}`);
   const previous = stat ? fs.readFileSync(target, 'utf8') : '';
-  const template = fs.readFileSync(path.join(root, 'templates/AGENTS.md'), 'utf8').trimEnd();
-  const block = `${begin}\n${template}\n${end}`;
+  const template = fs.readFileSync(path.join(root, 'templates/AGENTS.md'), 'utf8').trimEnd().replaceAll('\r\n', '\n');
   const starts = previous.split(begin).length - 1;
   const ends = previous.split(end).length - 1;
   if (starts !== ends || starts > 1 || (starts && previous.indexOf(end) < previous.indexOf(begin))) {
@@ -48,52 +87,34 @@ function planInstall(directory, filename = 'AGENTS.md') {
     const managed = previous.slice(previous.indexOf(begin) + begin.length, previous.indexOf(end));
     const after = previous.slice(previous.indexOf(end) + end.length);
     const outside = before + after;
-    const outsideIndex = outside.indexOf(template);
-    const outsideExact = outsideIndex !== -1 && (outsideIndex === 0 || outside[outsideIndex - 1] === '\n') &&
-      (outsideIndex + template.length === outside.length || outside[outsideIndex + template.length] === '\n');
-    const outsideRules = /^(?:# Agent 工作约定|## (?:1\. 工程与协作原则|2\. 面向用户的输出与表达规范))\s*$/m.test(outside);
-    const section = /^## (?:3\. )?全局子智能体编排\s*$/m.exec(managed);
-    if (outsideRules) {
-      const remainder = outside.slice(0, outsideIndex) + outside.slice(outsideIndex + template.length);
-      if (managed.trim() !== template || !outsideExact || outside.indexOf(template, outsideIndex + 1) !== -1 ||
-          /^(?:# Agent 工作约定|## (?:1\. 工程与协作原则|2\. 面向用户的输出与表达规范))\s*$/m.test(remainder)) {
+    const plain = matchPlainRules(outside, template);
+    const section = subagentHeading.exec(managed);
+    if (plain !== null) {
+      if (managed.trim().replaceAll('\r\n', '\n') !== plain.normalized) {
         throw new Error('duplicate global rules require manual reconciliation before installation');
       }
-      next = outside.slice(0, outsideIndex) + block + outside.slice(outsideIndex + template.length);
+      next = plain.next;
     } else if (section) {
-      if (/^## (?:3\. )?全局子智能体编排\s*$/m.test(before + after)) {
+      if (subagentHeading.test(outside)) {
         throw new Error(`duplicate subagent sections; reconcile ${filename} first`);
       }
-      // A previous installation may have placed the section in this block.
-      // Move it outside before replacing the template, preserving its contents.
-      next = `${before}${block}\n\n${managed.slice(section.index).trimEnd()}${after}`;
+      // Older installers sometimes included user orchestration notes in the block.
+      next = `${before}${template}\n\n${managed.slice(section.index).trimEnd()}${after}`;
     } else {
-      next = before + block + after;
+      next = before + template + after;
     }
   } else {
-    const index = previous.indexOf(template);
-    const exact = index !== -1 && (index === 0 || previous[index - 1] === '\n') &&
-      (index + template.length === previous.length || previous[index + template.length] === '\n');
-    if (exact && previous.indexOf(template, index + 1) === -1) {
-      const rest = previous.slice(0, index) + previous.slice(index + template.length);
-      if (/^(?:# Agent 工作约定|## (?:1\. 工程与协作原则|2\. 面向用户的输出与表达规范))\s*$/m.test(rest)) {
-        throw new Error('duplicate global rules require manual reconciliation before installation');
-      }
-      next = previous.slice(0, index) + block + previous.slice(index + template.length);
-    } else if (exact || /^(?:# Agent 工作约定|## (?:1\. 工程与协作原则|2\. 面向用户的输出与表达规范))\s*$/m.test(previous)) {
-      throw new Error('existing global rules require manual reconciliation before installation');
-    } else {
-      next = previous + (previous ? (previous.endsWith('\n') ? '\n' : '\n\n') : '') + block + '\n';
-    }
+    const separator = previous ? (previous.endsWith('\n') ? '\n' : '\n\n') : '';
+    next = matchPlainRules(previous, template)?.next ?? previous + separator + template + '\n';
   }
-  return { physical, filename, target, stat, previous, next, block };
+  return { physical, filename, target, stat, previous, next, template };
 }
 
 function applyInstall(plan, dryRun) {
-  const { physical, filename, target, stat, previous, next, block } = plan;
+  const { physical, filename, target, stat, previous, next, template } = plan;
   if (next === previous) { console.log(`unchanged ${target}`); return; }
   if (dryRun === '1') {
-    console.log(`would ${stat ? 'back up and update' : 'create'} ${target}\n${block}`);
+    console.log(`would ${stat ? 'back up and update' : 'create'} ${target}\n${template}`);
     return;
   }
   fs.mkdirSync(physical, { recursive: true });

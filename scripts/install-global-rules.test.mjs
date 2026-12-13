@@ -25,11 +25,14 @@ function runWithEnv(env, ...args) {
 
 test('dry run creates no directory; install uses template and repeat is a no-op', t => {
   const dir = path.join(workspace(t), 'new profile');
-  assert.equal(run(dir, '--dry-run').status, 0);
+  const preview = run(dir, '--dry-run');
+  assert.equal(preview.status, 0);
+  assert.ok(preview.stdout.endsWith(`\n${template}\n`));
+  assert.doesNotMatch(preview.stdout, /my-coding-skills:global-rules/);
   assert.equal(fs.existsSync(dir), false);
   assert.equal(run(dir).status, 0);
   const file = path.join(dir, 'AGENTS.md');
-  assert.equal(fs.readFileSync(file, 'utf8'), `${begin}\n${template}\n${end}\n`);
+  assert.equal(fs.readFileSync(file, 'utf8'), `${template}\n`);
   const before = fs.statSync(file);
   assert.match(run(dir).stdout, /unchanged/);
   assert.equal(fs.statSync(file).mtimeMs, before.mtimeMs);
@@ -49,20 +52,24 @@ test('existing text and permissions survive; backup contains exact prior bytes',
   assert.equal(fs.statSync(file).mode & 0o777, 0o640);
 });
 
-test('update replaces only the managed block, keeping prefix and suffix', t => {
+test('legacy markers are removed on update, keeping prefix and suffix', t => {
   const dir = workspace(t);
   const file = path.join(dir, 'AGENTS.md');
   fs.writeFileSync(file, `before\n${begin}\nold rules\n${end}\nafter\n`);
   assert.equal(run(dir).status, 0);
-  assert.equal(fs.readFileSync(file, 'utf8'), `before\n${begin}\n${template}\n${end}\nafter\n`);
+  assert.equal(fs.readFileSync(file, 'utf8'), `before\n${template}\nafter\n`);
+  assert.match(run(dir).stdout, /unchanged/);
 });
 
-test('adopts an exact unmarked template and refuses conflicting unmarked rules', t => {
+test('leaves plain rules untouched and refuses conflicting unmarked rules', t => {
   const dir = workspace(t);
   const file = path.join(dir, 'AGENTS.md');
-  fs.writeFileSync(file, `${template}\n\n${legacySubagentSection}\n`);
-  assert.equal(run(dir).status, 0);
-  assert.equal(fs.readFileSync(file, 'utf8'), `${begin}\n${template}\n${end}\n\n${legacySubagentSection}\n`);
+  for (const prior of [template, `${template}\n\n${legacySubagentSection}\n`, template.replaceAll('\n', '\r\n')]) {
+    fs.writeFileSync(file, prior);
+    assert.match(run(dir).stdout, /unchanged/);
+    assert.equal(fs.readFileSync(file, 'utf8'), prior);
+    assert.deepEqual(fs.readdirSync(dir), ['AGENTS.md']);
+  }
   const custom = '## 1. 工程与协作原则\n\n自己的规则\n';
   fs.writeFileSync(file, custom);
   assert.notEqual(run(dir).status, 0);
@@ -77,14 +84,47 @@ test('adopts an exact unmarked template and refuses conflicting unmarked rules',
   assert.equal(fs.readFileSync(file, 'utf8'), duplicate);
 });
 
-test('moves an existing subagent section out of the managed block', t => {
+test('keeps the legacy subagent section after the plain template', t => {
   const dir = workspace(t);
   const file = path.join(dir, 'AGENTS.md');
   const extra = '\n\n### 用户补充\n保留内容';
   fs.writeFileSync(file, `${begin}\nold rules\n\n${legacySubagentSection}${extra}\n${end}\n`);
   assert.equal(run(dir).status, 0);
-  assert.equal(fs.readFileSync(file, 'utf8'), `${begin}\n${template}\n${end}\n\n${legacySubagentSection}${extra}\n`);
+  assert.equal(fs.readFileSync(file, 'utf8'), `${template}\n\n${legacySubagentSection}${extra}\n`);
   assert.match(run(dir).stdout, /unchanged/);
+});
+
+test('a later release upgrades a known plain template but never overwrites local edits', t => {
+  const dir = workspace(t);
+  const file = path.join(dir, 'AGENTS.md');
+  const script = path.join(dir, 'scripts/install-global-rules.mjs');
+  fs.mkdirSync(path.dirname(script));
+  fs.copyFileSync(path.join(root, 'scripts/install-global-rules.mjs'), script);
+  fs.mkdirSync(path.join(dir, 'templates'));
+  const upgrade = () => spawnSync(process.execPath, [script, dir, '0'], { encoding: 'utf8' });
+  const original = `# Personal notes\n\n${template}\n\nKeep this footer.\n`;
+  for (const newer of [template + '\n新增规则', template.slice(0, template.lastIndexOf('\n'))]) {
+    fs.writeFileSync(path.join(dir, 'templates/AGENTS.md'), newer + '\n');
+    for (const eol of ['\n', '\r\n']) {
+      fs.writeFileSync(file, original.replaceAll('\n', eol));
+      const result = upgrade();
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(fs.readFileSync(file, 'utf8'), original.replace(template, newer).replaceAll('\n', eol));
+      assert.match(upgrade().stdout, /unchanged/);
+    }
+    const duplicate = `${original}${begin}\n${template}\n${end}\n`;
+    fs.writeFileSync(file, duplicate);
+    assert.equal(upgrade().status, 0);
+    assert.equal(fs.readFileSync(file, 'utf8'), original.replace(template, newer) + '\n');
+    const divergent = `${original}${begin}\n${newer}\n${end}\n`;
+    fs.writeFileSync(file, divergent);
+    assert.notEqual(upgrade().status, 0);
+    assert.equal(fs.readFileSync(file, 'utf8'), divergent);
+  }
+  const edited = original.replace('# Agent 工作约定\n', '# Agent 工作约定\n本地修改\n');
+  fs.writeFileSync(file, edited);
+  assert.notEqual(upgrade().status, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), edited);
 });
 
 test('reconciles exact existing duplicates and rejects divergent copies', t => {
@@ -93,6 +133,7 @@ test('reconciles exact existing duplicates and rejects divergent copies', t => {
   fs.writeFileSync(file, `${template}\n\n${legacySubagentSection}\n\n${begin}\n${template}\n${end}\n`);
   assert.equal(run(dir).status, 0);
   const result = fs.readFileSync(file, 'utf8');
+  assert.doesNotMatch(result, /my-coding-skills:global-rules/);
   assert.equal(result.split('## 1. 工程与协作原则').length - 1, 1);
   assert.equal(result.split('## 3. 全局子智能体编排').length - 1, 1);
   assert.match(run(dir).stdout, /unchanged/);
@@ -148,7 +189,7 @@ test('supports claude, antigravity, and all targets with idempotency and fail-fa
   assert.equal(run(customClaudeDir, '--target', 'claude').status, 0);
   assert.equal(
     fs.readFileSync(customClaudeFile, 'utf8'),
-    `# Personal Claude notes\n\n${begin}\n${template}\n${end}\n`,
+    `# Personal Claude notes\n\n${template}\n`,
   );
   assert.match(run(customClaudeDir, '--target', 'claude').stdout, /unchanged/);
 
@@ -167,7 +208,7 @@ test('supports claude, antigravity, and all targets with idempotency and fail-fa
   assert.equal(runWithEnv(env, '--target', 'all', '--dry-run').status, 0);
   assert.equal(fs.existsSync(path.join(home, '.codex', 'AGENTS.md')), false);
   assert.equal(runWithEnv(env, '--target', 'all').status, 0);
-  const expected = `${begin}\n${template}\n${end}\n`;
+  const expected = `${template}\n`;
   for (const targetFile of [
     path.join(home, '.codex', 'AGENTS.md'),
     path.join(home, '.gemini', 'AGENTS.md'),
@@ -186,4 +227,31 @@ test('supports claude, antigravity, and all targets with idempotency and fail-fa
   assert.equal(runWithEnv(agyEnv, '--target', 'antigravity').status, 0);
   assert.equal(fs.readFileSync(path.join(agyHome, '.gemini', 'AGENTS.md'), 'utf8'), expected);
   assert.equal(fs.existsSync(path.join(agyHome, '.codex', 'AGENTS.md')), false);
+});
+
+test('batch migration backs up legacy files and leaves manually unwrapped rules untouched', t => {
+  const home = workspace(t);
+  const env = { ...process.env, HOME: home };
+  delete env.CODEX_HOME;
+  const codex = path.join(home, '.codex/AGENTS.md');
+  const marked = [path.join(home, '.gemini/AGENTS.md'), path.join(home, '.claude/CLAUDE.md')];
+  const legacy = `${begin}\n${template}\n${end}\n`;
+  for (const file of [codex, ...marked]) fs.mkdirSync(path.dirname(file));
+  fs.writeFileSync(codex, template);
+  for (const file of marked) fs.writeFileSync(file, legacy);
+  const preview = runWithEnv(env, '--target', 'all', '--dry-run');
+  assert.equal(preview.status, 0);
+  assert.doesNotMatch(preview.stdout, /my-coding-skills:global-rules/);
+  for (const file of marked) assert.equal(fs.readFileSync(file, 'utf8'), legacy);
+  assert.equal(runWithEnv(env, '--target', 'all').status, 0);
+  assert.equal(fs.readFileSync(codex, 'utf8'), template);
+  assert.deepEqual(fs.readdirSync(path.dirname(codex)), ['AGENTS.md']);
+  for (const file of marked) {
+    assert.equal(fs.readFileSync(file, 'utf8'), template + '\n');
+    const dir = path.dirname(file);
+    const backups = fs.readdirSync(dir).filter(name => name.startsWith(path.basename(file) + '.bak.'));
+    assert.equal(backups.length, 1);
+    assert.equal(fs.readFileSync(path.join(dir, backups[0]), 'utf8'), legacy);
+  }
+  assert.equal(runWithEnv(env, '--target', 'all').stdout.match(/^unchanged /gm)?.length, 3);
 });
