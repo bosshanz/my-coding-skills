@@ -15,6 +15,7 @@ const subagentHeading = /^## (?:3\. )?全局子智能体编排\s*$/m;
 // Each plain release contributes its line count and SHA-256 (LF, no final newline).
 // Match the entire body so that personal notes after it stay outside the update.
 const plainEditions = new Map([
+  ['5e50f8fd04f3faeaeecef8921ab68b23b855b22bd531e37d1e1f37186cbb4854', 25],
   ['403846eb6e24c884e2571489b99c70b1a17b3aafd9fadc7dba517f306d193048', 12],
   ['0283f673eabdcaba8ff6ab086f5e6ed01764847a03c6438ac27b9df8ac794149', 18],
   ['e8b108fb0ad5e4c424500de5afa594616b8c4a09b800f3879688d7197951dc7b', 18],

@@ -134,7 +134,7 @@ test('reconciles exact existing duplicates and rejects divergent copies', t => {
   assert.equal(run(dir).status, 0);
   const result = fs.readFileSync(file, 'utf8');
   assert.doesNotMatch(result, /my-coding-skills:global-rules/);
-  assert.equal(result.split('## 1. 工程与协作原则').length - 1, 1);
+  assert.equal(result.split(template).length - 1, 1);
   assert.equal(result.split('## 3. 全局子智能体编排').length - 1, 1);
   assert.match(run(dir).stdout, /unchanged/);
   const divergent = `${template}\n\n${begin}\nchanged managed rules\n${end}\n`;
