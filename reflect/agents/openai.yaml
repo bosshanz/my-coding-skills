@@ -1,6 +1,6 @@
 interface:
-  display_name: "复盘与学习"
-  short_description: "从纠正和失败中学习，把经验留在仓库。"
-  default_prompt: "使用 $reflect 复盘结果与证据，区分经验、假设和用户偏好，遵从宿主规则把经验留在本仓库；只有我明确要求才使用全局记忆。"
+  display_name: "复盘"
+  short_description: "按请求复盘或维护经验与偏好。"
+  default_prompt: "使用 $reflect 区分已证实的经验和待验证的假设。仅在我要求时保存。"
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

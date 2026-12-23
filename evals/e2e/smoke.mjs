@@ -30,16 +30,20 @@ const STRICT = flag('strict');
 const CLI_ARG = args.find((a, i) => args[i - 1] === '--cli');
 const CLIS = (CLI_ARG ?? 'claude').split(',');
 
-// Include both a single implementation task and a combined design/build request.
+// Pair direct work with an explicit request for engineering advice.
 const FIXTURE_IDS = QUICK
-  ? ['none-look-at-skill', 'eng-bare-e2e']
+  ? ['none-bare-e2e', 'eng-explicit-dollar']
   : [
       'none-look-at-skill',
-      'eng-bare-e2e',
+      'none-bare-e2e',
+      'eng-explicit-dollar',
+      'none-pr-review',
       'verify-explicit-dollar',
       'verify-acceptance-gonogo',
       'none-product-whether-build',
-      'reflect-durable-correction-cn',
+      'none-durable-correction-cn',
+      'reflect-explicit-dollar',
+      'grill-me-explicit',
       'design-interaction-redesign',
       'design-build-personal-blog',
     ];

@@ -5,7 +5,7 @@ These rules govern this repository. `CLAUDE.md` loads this file. The optional gl
 ## Scope
 
 - Follow the host's instruction hierarchy and honor the user's current scope. Reuse valid authorization. Review alone permits no edits. Editing the library does not authorize installation, publishing, production changes or external messages.
-- Honor requests to work without Skills. Pure analysis proceeds directly. Use `eng` for development without imposing a fixed workflow. Skills do not chain. Use `design` for UI decisions, `verify` for requested business checks or acceptance, `grill-me` for requested interviews and `reflect` for repository-local learning. See `docs/workflow.md` for boundaries.
+- Work directly by default, including development and review. All Skills are optional. Use one when requested or when its specialized guidance adds value within its stated scope. Honor opt-outs. Skills do not chain. See `docs/workflow.md`.
 - Work in the current agent by default. Where authorized, delegate bounded, non-overlapping work to native subagents for isolation, substantial independent work, clear parallel benefit or an explicit request. Keep one level unless asked otherwise. The lead owns decisions, integration and verification.
 
 ## Library changes

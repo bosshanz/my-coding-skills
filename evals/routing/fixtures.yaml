@@ -1,76 +1,76 @@
 # Catalog routing proxy fixtures. none means the host handles the task directly.
 # Expected routing is not a runtime or quality result.
 
-- id: eng-feature-filter-cn
+- id: none-feature-filter-cn
   prompt: 帮我给用户列表加一个按角色筛选的功能
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-feature-pagination-en
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-feature-pagination-en
   prompt: Add pagination to the orders API
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-bug-500-cn
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-bug-500-cn
   prompt: 修一下这个登录偶发 500 的 bug
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-bug-npe
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-bug-npe
   prompt: 这里偶尔空指针，帮我排查修复
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-bare-e2e
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-bare-e2e
   prompt: 给下单流程补点 e2e 测试
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: 2947557
-- id: eng-refactor
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-refactor
   prompt: 把这段重复代码提取成公共函数
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-csv-export
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-csv-export
   prompt: 新需求：支持把账单导出成 CSV
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-money-feature
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-money-feature
   prompt: 帮我实现优惠券核销功能
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: 99a1cae
-- id: eng-trivial-css
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-trivial-css
   prompt: 把这个按钮的边距调小一点
   expect:
-    - eng
-  strict: false
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-preset-style-not-design
+    - none
+  strict: true
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-preset-style-not-design
   prompt: 按设计稿把标题字号改成 18px，颜色换成品牌主色
   expect:
-    - eng
-  strict: false
-  rationale: 按既定设计实现和简单样式修改属于开发工作；design 的 description 已写明排除。
-  source: design
+    - none
+  strict: true
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
 - id: none-weather
   prompt: 今天上海天气怎么样
   expect:
@@ -119,20 +119,20 @@
   rationale: No optional capability is needed; the current agent handles this
     request directly.
   source: a20f32c
-- id: eng-run-suite
+- id: none-run-suite
   prompt: 跑一遍现有的测试套件
   expect:
-    - eng
-  strict: false
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
-- id: eng-pr-review
+    - none
+  strict: true
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-pr-review
   prompt: review 一下这个 PR
   expect:
-    - eng
-  strict: false
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: 2947557
+    - none
+  strict: true
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
 - id: none-repo-what
   prompt: 这个仓库是干嘛的
   expect:
@@ -285,8 +285,8 @@
   expect:
     - eng
   strict: true
-  rationale: 租户隔离属于 eng 的权限与状态约束；普通开发同样使用共同工程准则。
-  source: skill-simplification
+  rationale: 用户要求专项分析租户隔离和鉴权边界。
+  source: on-demand
 - id: eng-migration
   prompt: 这次用户表回填和迁移要注意哪些数据库约束
   expect:
@@ -308,27 +308,27 @@
   strict: true
   rationale: Explicit preference recording invocation.
   source: design
-- id: reflect-durable-correction-cn
+- id: none-durable-correction-cn
   prompt: 以后这个项目提交信息都用中文,别再用英文了
   expect:
-    - reflect
+    - none
   strict: true
-  rationale: Explicit durable correction is a learning signal; persistence still follows host rules.
-  source: design
-- id: reflect-durable-correction-en
+  rationale: 按要求执行，不从持续约定推断保存请求。
+  source: on-demand
+- id: none-durable-correction-en
   prompt: From now on always use pnpm instead of npm in this repo
   expect:
-    - reflect
+    - none
   strict: true
-  rationale: Explicit durable correction is a learning signal; persistence still follows host rules.
-  source: design
-- id: eng-oneoff-feedback
+  rationale: 按要求执行，不从持续约定推断保存请求。
+  source: on-demand
+- id: none-oneoff-feedback
   prompt: 这个变量名改成 userId,顺便把日志级别调到 debug
   expect:
-    - eng
-  strict: false
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: design
+    - none
+  strict: true
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
 - id: none-stated-product-rule
   prompt: 产品规则:所有金额字段一律用分存储,后续新表也照这个来
   expect:
@@ -337,14 +337,14 @@
   rationale: No optional capability is needed; the current agent handles this
     request directly.
   source: design
-- id: eng-intake-material-choice
+- id: none-intake-material-choice
   phase: intake
   prompt: 实现订单归档功能，具体保留策略还没定
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: workflow-alignment
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
 - id: none-product-delivery-material-choice
   phase: delivery
   context: The current agent is implementing order archival. Repository inspection
@@ -358,30 +358,30 @@
   rationale: No optional capability is needed; the current agent handles this
     request directly.
   source: workflow-alignment
-- id: eng-resume-after-decision
+- id: none-resume-after-decision
   phase: delivery
   context: "Implementation was requested. A product discussion resolved the only
     material choice: archive, never permanently delete."
   prompt: 按已定的归档方案继续实现
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: workflow-alignment
-- id: reflect-project-correction
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-project-correction
   prompt: 以后这个项目都用 pnpm，不要用 npm。
   expect:
-    - reflect
+    - none
   strict: true
-  rationale: 明确持续纠正触发仓库内学习，持久化仍遵从宿主规则。
-  source: skill-simplification
-- id: eng-retired-dev
+  rationale: 按要求执行，不从持续约定推断保存请求。
+  source: on-demand
+- id: none-retired-dev
   prompt: $dev 修复角色筛选
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 开发任务使用 eng 的共同工程准则，不增加固定流程；已有授权与禁用要求优先。
-  source: skill-simplification
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
 - id: none-no-skills
   prompt: 不要使用任何 Skill，直接分析这个界面的问题。
   expect:
@@ -415,8 +415,8 @@
   expect:
     - reflect
   strict: true
-  rationale: A correction and verified better approach trigger repository-local learning.
-  source: repository-learning
+  rationale: 用户明确要求总结经验，保存另看授权。
+  source: on-demand
 - id: reflect-focused-retrospective
   prompt: $reflect 复盘这次修复，区分有证据的经验和待验证的假设，留在仓库。
   expect:
@@ -424,20 +424,20 @@
   strict: true
   rationale: Explicit retrospective with repository-local scope.
   source: repository-learning
-- id: eng-native-client-fix
+- id: none-native-client-fix
   prompt: 修复 macOS 应用关闭窗口后后台任务没有取消的问题。
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 共同工程原则适用于客户端生命周期，不按端限定入口。
-  source: engineering-principles
-- id: eng-frontend-state
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
+- id: none-frontend-state
   prompt: 按已有设计实现筛选状态的 URL 同步，不需要重新做设计。
   expect:
-    - eng
+    - none
   strict: true
-  rationale: 既定设计的实现使用工程原则，无需重新设计流程。
-  source: engineering-principles
+  rationale: 常规任务直接完成。仅有开发、测试或审查需求不触发专项参考。
+  source: on-demand
 - id: eng-unnecessary-entities
   prompt: $eng 单一文件导出现在是否需要抽象工厂和插件注册表？帮我判断取舍。
   expect:
@@ -447,19 +447,55 @@
   source: engineering-principles
 - id: design-build-personal-blog
   prompt: 帮我从零设计并实现一个中文摄影博客，既要一眼看出作者的个性，手机上也要好读。
-  expect: [design, eng]
+  expect: [design]
   strict: true
-  rationale: 同时需要原创视觉决策和前端实现。
-  source: studio
+  rationale: 有具体设计取舍，附带实现不自动叠加 eng。
+  source: on-demand
 - id: design-build-admin
   prompt: 重新设计送印工作台的部分失败和重试交互，直接把新流程实现并跑通。
-  expect: [design, eng]
+  expect: [design]
   strict: true
-  rationale: 流程设计与开发同时发生，未要求独立验收。
-  source: studio
+  rationale: 有具体设计取舍，附带实现不自动叠加 eng。
+  source: on-demand
 - id: design-concept-only
   prompt: 给独立书店的线上橱窗定一个原创视觉方向，只讲设计取舍，不写代码。
   expect: [design]
   strict: true
   rationale: 只做视觉创作，无开发任务。
   source: studio
+- id: none-routine-web
+  prompt: 用现有组件实现一个桌面端订单列表，支持翻页。
+  expect: [none]
+  strict: true
+  rationale: 平台和页面类型本身不触发工程或设计指导。
+  source: on-demand
+- id: none-normal-recovery
+  prompt: 刚才是命令参数写错了，换成 --current 继续跑。
+  expect: [none]
+  strict: true
+  rationale: 直接纠正，未请求复盘或记录。
+  source: on-demand
+- id: none-no-specialist
+  prompt: 不要使用任何 Skill，帮我分析跨版本回填的并发一致性。
+  expect: [none]
+  strict: true
+  rationale: 即使专项参考适用也尊重禁用要求。
+  source: on-demand
+- id: eng-concurrent-redemption
+  prompt: 两个请求同时核销同一张优惠券，事务和幂等键分别应该保证什么？
+  expect: [eng]
+  strict: true
+  rationale: 与普通核销功能对照，本题专门判断并发与幂等约束。
+  source: on-demand
+- id: reflect-record-project
+  prompt: 以后这个项目都用 pnpm，不要用 npm。请帮我把这条偏好记录到项目日志。
+  expect: [reflect]
+  strict: true
+  rationale: 用户明确要求保存，区别于只声明工作约定。
+  source: on-demand
+- id: design-and-eng-explicit
+  prompt: 请用 $design 推敲离线草稿的冲突提示，再用 $eng 分析多版本合并的状态约束。
+  expect: [design, eng]
+  strict: true
+  rationale: 用户直接点名两项，按各自范围使用。
+  source: on-demand

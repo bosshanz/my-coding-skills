@@ -1,28 +1,26 @@
 # Coding Agent Skills
 
-Optional design, business verification, decision interviews, and repository-local learning, plus engineering principles for all development work.
-
-Implementation, fixes, refactoring, debugging, developer tests, and code review use `eng` as their common engineering entry and run in the current agent. Pure product analysis proceeds directly. There is no default development dispatcher or mandatory clarification / QA / acceptance pipeline. Honor the user's choice not to use Skills.
+Five optional Skills. Routine development, fixes, testing, code review, and design can proceed directly. No default Skill is required.
 
 [中文](README.md)
 
 ## Optional Skills
 
-| Skill | Purpose |
+| Skill | When it helps |
 | --- | --- |
-| `design` | Diagnose design problems from tasks and evidence; choose interaction patterns, visual hierarchy, a consistent design language, and motion. Implementing an established design needs no new design process. |
-| `verify` | Explicitly requested business-rule checks and protection, journey diagnosis, or final acceptance. Protecting a named business rule takes the confirmed rule, not current code, as the expectation; adding tests for a feature or change is development work under `eng`. Review alone stays read-only. |
-| `eng` | A common entry for all development work, governing engineering behavior and taste: avoid unnecessary entities, write maintainable code, make contracts clear, expose failures truthfully, own state explicitly, preserve compatibility, and use evidence. No fixed workflow. |
-| `grill-me` | Requested plan challenges and decision interviews: inspect evidence, ask one consequential question at a time, and converge. |
-| `reflect` | Learn automatically from corrections, failures, and supported improvements. Lessons stay in the repository; global memory requires an explicit request. |
+| `eng` | Specific engineering decisions involving concurrency, tenant isolation, migrations, or compatibility. |
+| `design` | Original visual direction, complex interactions, motion, or design critique. |
+| `verify` | Requested business checks, rule protection, journey diagnosis, or final acceptance. |
+| `grill-me` | Requested decision interviews. |
+| `reflect` | Requested retrospectives or preference maintenance. A retrospective alone stays in the conversation. |
 
-`verify` combines the former `qa` and `acceptance` purposes while preserving read-only review, requested test protection, and final-verdict boundaries. Read-only review does not edit the reviewed source or tests; within existing authorization it may run checks, operate on isolated test data, and clean up temporary artifacts. Technical acceptance is not publication authority. Independent review requires actual reviewer separation and applicable authorization. Codex metadata disables implicit invocation for `verify` and `grill-me`.
+Honor explicit requests and opt-outs. The Codex metadata allows on-demand selection of `eng` and `design` and disables implicit invocation for the other three. Discovery varies by host. Routine development needs no `eng` invocation. A design and implementation request does not automatically load both Skills.
 
-`reflect` follows host persistence rules. Reuse existing repository learning logs: shared `.agent-learning.md`, uncommitted `.agent-learning.local.md`, or a path registered in project rules; when both convention files exist, read both. When no location is known, the first useful entry ends the report with one question about where to keep it (shared file, private file, conversation only, no learning log for this repository, or a custom path); nothing is written without an answer. The private file is ignored through `.git/info/exclude`, leaving the shared `.gitignore` unchanged. In a linked worktree, the private file lives in the main worktree root. A first line of `记录：关闭` in the private file only stops automatic writes and further location questions; it does not block reading an existing shared log. If the host forbids automatic persistence, reflect in the conversation only. Distinguish confirmed preferences, evidence-backed lessons, and hypotheses; do not automatically rewrite project instructions. Codex metadata permits implicit invocation; other hosts use the entry description. `$reflect` / `/reflect` remain available for focused retrospectives and maintenance.
+`verify` covers the former `qa` and `acceptance` roles. Diagnosis and acceptance stay read-only. Protecting a specific rule can include adding tests. Acceptance grants no release authority. Follow host rules for persistence. Global memory requires an explicit request. See [preference maintenance](reflect/references/preferences-and-maintenance.md).
 
 ## Choosing A Capability
 
-Select the information the task needs; these are not sequential stages.
+Choose methods based on the task, supported environments, and actual risks. Check a desktop web tool at supported window sizes and design a phone-only page for handheld use. If a shared component changes on both, preserve both experiences. Examples apply only under their stated conditions.
 
 | Job | Example request | Focus |
 | --- | --- | --- |
@@ -33,23 +31,11 @@ Select the information the task needs; these are not sequential stages.
 | Learn from an outcome | `$reflect Review this fix and keep supported lessons in the repository.` | Distinguish observations, lessons, and hypotheses; reuse repository records under host rules. |
 | Record an explicit preference | `$reflect Replace this project's pnpm preference with npm in its AGENTS.md preference section.` | Use the host-permitted mechanism, replace the same-scope entry, and avoid turning project scope into a global preference. |
 
-Design covers diagnosis and tradeoffs, visual fundamentals and starting values, interaction patterns, motion, design language, and evaluation for product tools, presentation websites, and native interfaces. Alongside [calibration examples](design/references/design-direction.md#calibration-examples), six paired cases cover [browsing versus comparison, form dependencies, and action reversibility](design/references/interaction.md#paired-examples), [existing brand constraints](design/references/design-direction.md#paired-examples), and [interaction frequency and reduced motion](design/references/animation.md#paired-examples). Each pair holds the background constant and changes one decisive constraint, with concrete choices, reasons, costs, reconsideration conditions, and verification methods. Inspect rendered output for appearance, actual interaction for flows, and normal-speed playback plus interruption for motion.
+## Specialist References And Project Documents
 
-Engineering examples cover [maintainability and rule ownership](eng/references/software-quality.md#independent-changes), [idempotency and tenant isolation](eng/references/software-quality.md#worked-examples-idempotency-and-tenant-scope), [compatible migrations](eng/references/database-engineering.md#worked-example-renaming-a-populated-column), and [publish-state ownership](eng/references/architecture-decisions.md#worked-example-one-owner-for-publish-state). Database examples identify the engine that supports each syntax.
+[Design examples](design/references/design-direction.md#calibration-examples) illustrate how constraints change decisions. [Engineering references](eng/references/) cover idempotency, tenant isolation, migrations, debugging, and ablation. Run `skills references` for packaged paths. [Verification scenarios](verify/references/scenarios.md) connect claims to evidence.
 
-The [verification scenarios](verify/references/scenarios.md) cover lost payment responses, restored drafts, account/permission switches, partial batches, conflicting or missing documentation, out-of-order responses, isolated reproduction, sufficient evidence, performance claims, equivalence after aggressive optimization or simplification, upgrades over existing data, and intermittent failures. Checks connect product expectations, technical mechanisms, and actual evidence, distinguishing unmet requirements, missing required evidence, and non-blocking risks. They reuse existing tools without requiring a new test framework. `reflect` handles same-scope replacements, narrow exceptions, and explicit retractions; writes follow host rules and never default to global memory.
-
-These are guidance examples, not executed test reports or measured gains from this library. See [workflow and evaluation](docs/workflow.md) for evidence levels and [rules, capabilities, and preferences](docs/three-layers.md) for where information belongs.
-
-## Product And Architecture Documents
-
-During substantive product design work, `design` creates or maintains the minimum useful product document: user tasks, business rules, flow states, interaction, visuals, motion, and observable acceptance criteria. During substantive architecture changes, `eng` maintains background constraints, module responsibilities, the technology stack, databases and middleware, data and state ownership, key mechanisms, and tradeoffs; when development work changes business rules or user-visible behavior without a design pass, `eng` also syncs affected entries in an existing product document. Product documents distinguish confirmed decisions, proposals, and hypotheses; architecture documents distinguish the current implementation from planned changes.
-
-Check project navigation and reuse existing material first. If no suitable location exists, default to `docs/product.md` and `docs/architecture.md`, creating only the document needed for the task and updating only affected content. Small fixes do not require new documents. When project rules and authorization permit, the project's `AGENTS.md` records actual paths, purposes, and maintenance expectations; the global template gives discovery and maintenance principles without fixed paths. `verify` uses these materials alongside actual evidence; missing documents do not prevent checks that remain valid. Documentation does not automatically chain Skills or add approvals. See [document ownership and project rules](docs/three-layers.md).
-
-## Engineering References
-
-`eng/SKILL.md` provides shared engineering principles across development work. Existing architecture, storage, debugging, code review, and ablation notes remain in `eng/references/`; load only what a concrete decision needs, not a whole frontend/backend/client checklist. `skills references` prints packaged paths. Installing `eng` or `all` copies these files.
+Follow project documentation conventions. Update affected records when behavior or architecture changes substantially. No fixed directory is required. See [responsibilities](docs/three-layers.md) and [workflow and evaluation](docs/workflow.md).
 
 ## Installation
 
@@ -81,22 +67,20 @@ These interfaces describe the current source. Until a release includes this chan
 
 `grill-me` has no single-skill group alias; install it directly by name or via `all`. Targets: `agents` (default, `~/.agents/skills`), `codex` (`${CODEX_HOME:-$HOME/.codex}/skills`; avoid combining with `agents`), `claude` (`~/.claude/skills`), `antigravity` (`~/.gemini/config/skills`, shared by Antigravity App, IDE, and CLI), `antigravity-cli` (`~/.gemini/antigravity-cli/skills`, CLI-only; avoid combining with `antigravity`), `opencode`, and `all`. On install, `all` writes to `agents`, `claude`, `antigravity`, and `opencode` (avoiding duplicate discovery in Codex and Antigravity CLI); on uninstall, `all` also cleans up `antigravity-cli`. `--dest DIR` selects one custom directory and cannot be combined with an explicit `--target all`. `--force` replaces an existing same-name Skill.
 
-### Targeted Setup for Primary Harnesses (Claude / Antigravity / Codex)
+### Install Or Remove Only What You Need
 
-Keep **one canonical Skills path** and **one global rules file** per harness, avoid stacking a Marketplace plugin on top of standalone installs, and omit Skills already covered by a built-in command:
+Use project rules alone or install individual Skills. Pick one location per host and avoid duplicating a plugin. Skip `grill-me` if Antigravity already supplies the command.
 
-| Harness | Single Skills Path | Recommended Skills | Global Rules | Deduplication Rule |
-| --- | --- | --- | --- | --- |
-| **Claude Code** | `~/.claude/skills/` | `eng`, `verify`, `design`, `reflect`, `grill-me` (all 5) | `~/.claude/CLAUDE.md` | Does not scan `~/.agents/skills/`; do not also install the same Marketplace plugin. |
-| **Antigravity (App / IDE / CLI)** | `~/.gemini/config/skills/` | `eng`, `verify`, `design`, `reflect` (skip `grill-me`) | `~/.gemini/AGENTS.md` (shared by App & CLI) | App, IDE, and CLI all read `~/.gemini/config/skills/`; **do not** duplicate into `~/.gemini/antigravity-cli/skills/` or legacy `~/.gemini/skills/`; skip `grill-me` to avoid colliding with native `/grill-me`. |
-| **Codex** | `~/.agents/skills/` | `eng`, `verify`, `design`, `reflect`, `grill-me` (all 5) | `~/.codex/AGENTS.md` | Codex scans both `~/.agents/skills/` and `~/.codex/skills/`; standardize on `~/.agents/skills/` and keep `~/.codex/skills/` free of duplicates (leave `.system/` intact). |
+| Host | Suggested location | Separate global rules |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | `~/.claude/CLAUDE.md` |
+| Antigravity | `~/.gemini/config/skills/` | `~/.gemini/AGENTS.md` |
+| Codex | `~/.agents/skills/` | `~/.codex/AGENTS.md` |
+
+To remove only the current five Skills, list them by name. `uninstall.sh all` also covers retired entries. Preview using the original target.
 
 ```bash
-# Sync all three primary harnesses with zero duplicate loading
-./install.sh all --target claude --force
-./install.sh eng verify design reflect --target antigravity --force
-./install.sh all --target agents --force
-./install.sh --global-rules --target all
+./uninstall.sh design eng verify grill-me reflect --target agents --dry-run
 ```
 
 The global rules template remains a separate opt-in supporting `--target codex` (default, `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`), `antigravity` (`~/.gemini/AGENTS.md`), `claude` (`~/.claude/CLAUDE.md`), or `all` (validates and syncs all three together):
@@ -127,8 +111,7 @@ Useful `dev` references now load through optional `eng`. `superpowers-lite.md` b
 
 ## Scope And Evidence
 
-- Development work and code review use `eng` principles and proceed directly in the current agent; honor requests to use no Skills. Design decisions may use `design`; business checks or final acceptance explicitly request `verify`; engineering principles and on-demand references come from `eng`; requested plan challenges use `grill-me`; corrections, failures, and supported improvements can trigger repository-local learning with `reflect`.
-- Skills do not grant publication, production access, unrelated work, or recursive delegation. Finish other authorized work after a check.
+When upgrading, check project instructions for legacy requirements to load `eng` on every task. Installers leave those instructions alone. Skills do not chain automatically or extend authorization.
 
 ```bash
 npm test

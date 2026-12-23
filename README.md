@@ -1,30 +1,26 @@
 # Coding Agent Skills
 
-按需使用的设计、业务验证、决策追问和仓库内经验积累，以及覆盖所有开发任务的工程行为准则。
-
-开发、修复、重构、开发测试和代码审查以 `eng` 为统一工程入口，由当前 Agent 完成；纯需求分析按问题直接处理。本库不再提供默认的开发调度器，也不把澄清、QA 和验收串成固定阶段。是否使用 Skill 取决于它能否补充当前任务需要的信息；用户要求不使用时，直接遵从。
+五个 Skill 都可按需选用。日常开发、修复、测试、代码审查和设计可以直接完成。
 
 [English](README.en.md)
 
 ## 可选能力
 
-当前有 5 个 Skill，全部按需选择：
-
-| Skill | 用途 |
+| Skill | 何时有用 |
 | --- | --- |
-| `design` | 从任务与证据定位设计问题，形成交互模式、视觉层级、设计语言和动效选择；已定设计的普通实现无需再走设计流程。 |
-| `verify` | 用户明确要求的业务规则检查与保护、用户旅程诊断或最终验收。保护指定业务规则时以已确认规则为预期补测试；为功能或改动补测试属于 `eng` 的开发工作；仅评审时保持只读。 |
-| `eng` | 所有开发任务的统一工程入口：约束工程行为与品味，遵循如无必要勿增实体、可维护表达、清晰契约、真实失败、状态归属、兼容性和证据原则；不规定固定流程。 |
-| `grill-me` | 用户要求深度追问或挑战方案时，先查事实，一次追问一个关键问题，收敛决策与待验证项。 |
-| `reflect` | 日常从纠正、失败和有证据的改进中自动复盘，经验默认跟随仓库；全局记忆需用户明确要求。 |
+| `eng` | 并发幂等、租户隔离、数据库迁移或兼容取舍等具体工程难题。 |
+| `design` | 原创视觉探索、复杂交互、动效或设计评审。 |
+| `verify` | 用户要求检查或保护业务规则、诊断旅程或做最终验收。 |
+| `grill-me` | 用户希望通过逐步追问挑战方案。 |
+| `reflect` | 用户要求复盘、记录经验或维护偏好。只复盘不保存。 |
 
-`verify` 合并了原 `qa` 和 `acceptance` 的用途。它区分检查行为、按请求增加测试保护和给出最终结论；只读检查不修改被审查源码或测试，但可在已有授权内运行检查、操作隔离测试数据并清理临时产物。技术验收不授权发布。真正的独立审查需要实际的审查者分离和相应授权。`verify` 与 `grill-me` 的 Codex 元数据均关闭隐式调用，避免未请求时自动接入。
+用户点名时使用相应能力。Codex 配置允许模型按需选用 `eng`、`design`，其余三个关闭隐式调用。不同宿主的发现方式可能不同。普通实现无需加载 `eng`，设计并实现也无需自动叠加两个 Skill。用户要求不用时直接工作。
 
-`reflect` 遵从宿主的记忆与文件写入规则。优先复用仓库已有经验日志：共享的 `.agent-learning.md`、不提交的 `.agent-learning.local.md` 或项目规则登记的路径，两者都在时都读取。没有已知落点时，首次有可记录经验会在汇报末尾询问一次放在哪里（共享文件、私有文件、仅对话、本仓库不记录，或用户指定的其他路径），未回答则不写入；私有文件通过 `.git/info/exclude` 忽略，不改共享的 `.gitignore`。在链接 worktree 中，私有文件以主工作树根目录为准。私有文件首行 `记录：关闭` 只表示不再自动写入、也不再询问，仍读取已有共享日志。宿主禁止自动持久化时只在对话中复盘。区分确认偏好、已获证据的经验与待验证假设，不自动改写项目规则。Codex 元数据允许隐式调用；其他宿主按入口描述触发。`$reflect` / `/reflect` 仍可主动复盘或维护经验。
+`verify` 承接原 `qa` 和 `acceptance`。诊断与验收保持只读，保护指定规则时可补测试。验收不授权发布。复盘和记录遵守宿主规则，全局记忆需要明确请求。详见[偏好维护](reflect/references/preferences-and-maintenance.md)。
 
 ## 怎样使用这五个能力
 
-从任务需要补充的信息选择入口，不必按顺序调用：
+从用户目标、已有支持范围和实际风险选择做法。参考中的方法和案例只在条件匹配时采用。桌面 Web 工具按支持的窗口尺寸检查，手机专用页面围绕手持操作设计。若改动涉及两端共用的组件，就要保护两端已有行为。
 
 | 你要完成的事 | 示例请求 | 重点 |
 | --- | --- | --- |
@@ -35,23 +31,11 @@
 | 复盘并积累经验 | `$reflect 复盘这次修复，将有证据的经验留在仓库。` | 区分事实、经验和假设，复用仓库日志并遵从宿主写入规则。 |
 | 记录明确偏好 | `$reflect 将本项目的包管理器偏好从 pnpm 改为 npm，更新项目 AGENTS.md 的偏好段。` | 在宿主允许的机制内更新同作用域旧条目，不重复记录、不扩展成全局偏好。 |
 
-设计参考覆盖诊断与取舍、视觉基本功与参数起点、交互模式、动效、设计语言和结果判断，适用于产品工具、展示网站及原生界面。除三类产品的[选择示例](design/references/design-direction.md#calibration-examples)，还提供六组成对案例：[浏览与比较、表单依赖、动作可逆性](design/references/interaction.md#paired-examples)、[既有品牌约束](design/references/design-direction.md#paired-examples)、[操作频率与减少动态效果](design/references/animation.md#paired-examples)。每组固定背景，只改变关键约束，说明具体方案、理由、代价、重新判断条件和验证方法。渲染检查外观，实际操作检查流程，正常速度播放及中断操作检查动画。
+## 专项参考与项目文档
 
-工程例证覆盖[可维护性与规则归属](eng/references/software-quality.md#independent-changes)、[幂等与租户隔离](eng/references/software-quality.md#worked-examples-idempotency-and-tenant-scope)、[兼容迁移](eng/references/database-engineering.md#worked-example-renaming-a-populated-column)和[发布状态归属](eng/references/architecture-decisions.md#worked-example-one-owner-for-publish-state)。数据库专属语法标注适用引擎，不作为跨数据库通则。
+[设计案例](design/references/design-direction.md#calibration-examples)展示内容和约束如何改变选择。[工程参考](eng/references/)包含幂等、租户隔离、迁移、调试和消融，`skills references` 列出打包路径。[验证场景](verify/references/scenarios.md)说明证据能支持哪些结论。
 
-`verify` 的[场景参考](verify/references/scenarios.md)覆盖支付响应丢失、草稿恢复、账号权限切换、批量部分完成，以及文档冲突或缺失、请求乱序、隔离复现、证据充分性、性能主张、优化/精简等价性、已有数据升级和间歇失败。它沿产品预期、技术机制和实际证据推导检查，区分不符合要求、必需证据缺失和非阻塞风险，复用已有工具而不要求新测试框架。`reflect` 支持同范围替换、局部例外和明确撤销；记录始终受宿主规则约束；不会默认写入全局。
-
-这些例子是指导资料，不是已执行的测试报告，也不代表已经证明本库的模型增益。具体证据层级见[工作流程与评估](docs/workflow.md)，规则与偏好的落点见[职责说明](docs/three-layers.md)。
-
-## 项目设计与架构文档
-
-`design` 在实质性的产品行为设计中按需建立、维护产品设计文档，说明用户任务、业务规则、流程状态、交互视觉与动效，以及可观察的验收条件。`eng` 在实质架构变化中维护架构文档，说明背景约束、模块、技术栈、DB 与中间件、数据与状态归属、关键机制和取舍；当开发改动影响业务规则或用户可见行为且未走设计流程时，`eng` 也同步已有产品文档中受影响的条目。产品文档区分确认决定、建议与假设；架构文档区分当前实现与计划方案。
-
-先查项目导航和已有材料；没有合适落点时分别使用 `docs/product.md`、`docs/architecture.md`。只创建当前任务需要的文档，只更新受影响内容，小修复不要求新建。项目 `AGENTS.md` 在项目规则与授权允许时登记实际路径、用途和同步要求；全局模板仅提供查找和维护原则，不写死路径。`verify` 使用这些材料与实际证据检查结果，资料缺失不阻止仍可成立的检查。文档维护不自动串联 Skill，也不增加审批。详见[文档职责与项目规则](docs/three-layers.md)。
-
-## 工程原则与参考
-
-`eng/SKILL.md` 提供各类开发任务共同的工程准则。已有架构、存储、调试、代码审查和消融资料保留在 `eng/references/`，仅在具体问题需要时读取；不按前端、后端或客户端加载整套规范。`skills references` 列出打包路径。安装 `eng` 或 `all` 时会复制这些文件。
+文档跟随项目约定。行为或架构实质变化时更新受影响的已有记录，不为使用 Skill 建立固定目录。见[职责说明](docs/three-layers.md)与[工作流程和评估](docs/workflow.md)。
 
 ## 安装与查看
 
@@ -85,22 +69,20 @@ npx --package my-coding-skills skills references
 
 `grill-me` 不设单成员分组别名，按名称直接安装或通过 `all` 安装。目标支持 `agents`（默认的 `~/.agents/skills`）、`codex`（`${CODEX_HOME:-$HOME/.codex}/skills`，勿与 `agents` 同时装同名 Skill）、`claude`（`~/.claude/skills`）、`antigravity`（`~/.gemini/config/skills`，Antigravity App / IDE / CLI 共享）、`antigravity-cli`（`~/.gemini/antigravity-cli/skills`，仅 CLI 覆盖用，勿与 `antigravity` 同装）、`opencode` 和 `all`。安装时 `all` 写入 agents、claude、antigravity、opencode 四处（避免 Codex 与 Antigravity CLI 重复加载）；卸载时 `all` 额外清理 `antigravity-cli` 历史副本。`--dest DIR` 指定一个自定义目录，不能与显式 `--target all` 同用；`--force` 替换已存在的同名 Skill。
 
-### 主力 Harness 精简与防重复策略
+### 按需安装与卸载
 
-同一个 Harness 只保留**唯一一条 Skills 路径**和**唯一一份全局规则**，且避免独立安装与同名插件并存，同时跳过已被宿主原生覆盖的能力：
+可以只用项目规则，也可以只装需要的能力。每个宿主选一个位置，避免和同名插件重复。Antigravity 已有原生 `/grill-me` 时可跳过同名 Skill。
 
-| Harness | 唯一 Skills 路径 | 推荐安装的 Skill | 全局规则落点 | 防重复要点 |
-| --- | --- | --- | --- | --- |
-| **Claude Code** | `~/.claude/skills/` | `eng`、`verify`、`design`、`reflect`、`grill-me`（全 5 个） | `~/.claude/CLAUDE.md` | 不扫 `~/.agents/skills/`；不要再叠加安装同名 Marketplace 插件。 |
-| **Antigravity（App / IDE / CLI）** | `~/.gemini/config/skills/` | `eng`、`verify`、`design`、`reflect`（省去 `grill-me`） | `~/.gemini/AGENTS.md`（App 与 CLI 共享） | App、IDE、CLI 均读 `~/.gemini/config/skills/`；**不要**再往 `~/.gemini/antigravity-cli/skills/` 或旧 `~/.gemini/skills/` 装第二份；省去 `grill-me` 避免与原生 `/grill-me` 撞名。 |
-| **Codex** | `~/.agents/skills/` | `eng`、`verify`、`design`、`reflect`、`grill-me`（全 5 个） | `~/.codex/AGENTS.md` | Codex 同时扫 `~/.agents/skills/` 与 `~/.codex/skills/`；统一放 `~/.agents/skills/`，**不要**在 `~/.codex/skills/` 放重复副本（保留 `.system/`）。 |
+| 宿主 | 建议安装位置 | 独立的全局规则 |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | `~/.claude/CLAUDE.md` |
+| Antigravity | `~/.gemini/config/skills/` | `~/.gemini/AGENTS.md` |
+| Codex | `~/.agents/skills/` | `~/.codex/AGENTS.md` |
+
+只卸载当前五个 Skill 时逐个列名。`uninstall.sh all` 还包含历史目录。以下示例仅预览，其他宿主替换为原安装目标。
 
 ```bash
-# 按上述策略一次性同步三个主力 Harness（独立安装方式）
-./install.sh all --target claude --force
-./install.sh eng verify design reflect --target antigravity --force
-./install.sh all --target agents --force
-./install.sh --global-rules --target all
+./uninstall.sh design eng verify grill-me reflect --target agents --dry-run
 ```
 
 通用规则模板保留为独立选项，不随 Skill 安装，支持 `--target codex`（默认，写 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`）、`antigravity`（写 `~/.gemini/AGENTS.md`）、`claude`（写 `~/.claude/CLAUDE.md`）或 `all`（一次性校验并同步上述三处）：
@@ -129,11 +111,7 @@ npx --package my-coding-skills skills references
 
 原 `dev` 的参考资料现由可选的 `eng` 加载；原 `superpowers-lite.md` 改名 `debugging.md`，`design-and-research.md` 的模块与架构内容保留在 `architecture-decisions.md`。重复的开发流程、资料路由和通用文档写作入口已移除，旧内容可从 Git 历史恢复。
 
-## 调用边界
-
-- 功能、修复、重构、调试、开发测试和代码审查使用 `eng` 的共同准则，由当前 Agent 直接完成；用户禁用 Skill 时遵从。
-- 需要设计决策时按需使用 `design`；业务规则检查、真实用法诊断或最终验收明确请求 `verify`；工程原则和按需参考由 `eng` 提供；挑战方案可请求 `grill-me`；纠正、失败和有证据的改进可触发 `reflect` 的仓库内学习。
-- Skill 不授权增加任务、发布、生产操作或递归委派。结束一个检查不结束其他已授权工作。
+升级时检查项目指令中是否仍要求每次开发加载 `eng`。安装器不会改写这些要求。Skill 不自动串联，也不扩大原有授权。
 
 ## 验证与限制
 
